@@ -53,8 +53,16 @@ export interface Einstellungen {
   punkteUnentschieden: number;
   punkteNiederlage: number;
   spielUmPlatz3: boolean;
-  /** Nur Darts: Legs zum Sieg (3 = Best of 5). */
+  /** Nur Darts, ältere Turniere: Legs zum Sieg für alle Runden. */
   legsZumSieg?: number;
+  /** Nur Darts: Modus je Runde, Schlüssel "gruppe" oder der K.-o.-Rundenname. */
+  dartsModus?: Record<string, DartsModus>;
+}
+
+export interface DartsModus {
+  einheit: "legs" | "saetze";
+  /** First to N: so viele Legs bzw. Sätze braucht man zum Sieg. */
+  zumSieg: number;
 }
 
 export interface Turnier {

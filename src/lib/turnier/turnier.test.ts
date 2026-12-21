@@ -8,7 +8,7 @@ import {
   type TurnierEingabe,
 } from "./generator";
 import { anzeigeName, loeseAuf, tabelle, turnierSieger } from "./auswertung";
-import { pruefeErgebnis } from "./sportarten";
+import { dartsRunden, modusFuer, pruefeErgebnis } from "./darts";
 import type { Spiel, Turnier } from "./types";
 
 function eingabe(teams: number, teil: Partial<TurnierEingabe["einstellungen"]> = {}): TurnierEingabe {
@@ -202,15 +202,22 @@ describe("Darts", () => {
   const darts = (teil: Partial<TurnierEingabe["einstellungen"]> = {}): TurnierEingabe => ({
     name: "Dartsabend",
     sportart: "darts",
-    teamNamen: ["Anna", "Ben", "Carla", "Dennis"],
-    einstellungen: { ...standardEinstellungen("darts"), start: "2027-01-10T18:00:00.000Z", ...teil },
+    teamNamen: Array.from({ length: 16 }, (_, i) => `Spieler ${i + 1}`),
+    einstellungen: {
+      ...standardEinstellungen("darts"),
+      start: "2027-01-10T18:00:00.000Z",
+      gruppenAnzahl: 4,
+      weiterProGruppe: 4,
+      ...teil,
+    },
   });
 
-  it("nutzt Boards und Best of 5 als Standard", () => {
+  it("nutzt Boards und First to 3 Legs als Standard", () => {
     const e = standardEinstellungen("darts");
     expect(e.felder).toEqual(["Board 1", "Board 2"]);
-    expect(e.legsZumSieg).toBe(3);
-    expect(standardEinstellungen("fussball").legsZumSieg).toBeUndefined();
+    const t = erstelleTurnier(darts());
+    expect(modusFuer(t, "Finale")).toEqual({ einheit: "legs", zumSieg: 3 });
+    expect(modusFuer(erstelleTurnier(eingabe(4)), "gruppe")).toBeNull();
   });
 
   it("spricht in Fehlermeldungen von Spielern", () => {
@@ -219,31 +226,49 @@ describe("Darts", () => {
     );
   });
 
-  it("prüft das Ergebnis in Legs", () => {
-    const t = erstelleTurnier(darts());
-    expect(pruefeErgebnis(t, 3, 1)).toBeNull();
-    expect(pruefeErgebnis(t, 2, 3)).toBeNull();
-    expect(pruefeErgebnis(t, 2, 1)).toMatch(/Best of 5 Legs/);
-    expect(pruefeErgebnis(t, 4, 1)).not.toBeNull();
-    expect(pruefeErgebnis(t, 3, 3)).not.toBeNull();
-    const bo7 = erstelleTurnier(darts({ legsZumSieg: 4 }));
-    expect(pruefeErgebnis(bo7, 4, 3)).toBeNull();
-    expect(pruefeErgebnis(bo7, 3, 1)).not.toBeNull();
+  it("listet die Runden in Spielreihenfolge", () => {
+    expect(dartsRunden(erstelleTurnier(darts()))).toEqual([
+      "gruppe",
+      "Achtelfinale",
+      "Viertelfinale",
+      "Halbfinale",
+      "Spiel um Platz 3",
+      "Finale",
+    ]);
+  });
+
+  it("prüft das Ergebnis je Runde in Legs oder Sätzen", () => {
+    const t = erstelleTurnier(
+      darts({
+        dartsModus: {
+          gruppe: { einheit: "legs", zumSieg: 2 },
+          Achtelfinale: { einheit: "legs", zumSieg: 3 },
+          Viertelfinale: { einheit: "saetze", zumSieg: 2 },
+          Halbfinale: { einheit: "saetze", zumSieg: 3 },
+          Finale: { einheit: "saetze", zumSieg: 4 },
+        },
+      }),
+    );
+    const spiel = (k: string) =>
+      t.spiele.find((sp) => (k === "gruppe" ? sp.phase === "gruppe" : sp.rundenName === k))!;
+    expect(pruefeErgebnis(t, spiel("gruppe"), 2, 1)).toBeNull();
+    expect(pruefeErgebnis(t, spiel("gruppe"), 3, 1)).not.toBeNull();
+    expect(pruefeErgebnis(t, spiel("Achtelfinale"), 1, 3)).toBeNull();
+    expect(pruefeErgebnis(t, spiel("Viertelfinale"), 2, 0)).toBeNull();
+    expect(pruefeErgebnis(t, spiel("Halbfinale"), 2, 1)).toMatch(/First to 3 Sätze \(Best of 5\)/);
+    expect(pruefeErgebnis(t, spiel("Finale"), 4, 3)).toBeNull();
+    expect(pruefeErgebnis(t, spiel("Finale"), 4, 4)).not.toBeNull();
+    // ohne eigene Einstellung: Standard First to 3 Legs
+    expect(pruefeErgebnis(t, spiel("Spiel um Platz 3"), 3, 2)).toBeNull();
   });
 
   it("lässt andere Sportarten unverändert", () => {
     const t = erstelleTurnier(eingabe(4));
-    expect(pruefeErgebnis(t, 7, 0)).toBeNull();
+    expect(pruefeErgebnis(t, t.spiele[0], 7, 0)).toBeNull();
   });
 
-  it("wertet Legs in der Tabelle", () => {
-    const t = erstelleTurnier({ ...darts({ format: "gruppen", gruppenAnzahl: 1 }) });
-    for (const sp of t.spiele) {
-      sp.toreHeim = 3;
-      sp.toreGast = 1;
-    }
-    const zeilen = tabelle(t, t.gruppen[0].id);
-    expect(zeilen.reduce((n, z) => n + z.plus, 0)).toBe(t.spiele.length * 4);
-    expect(zeilen.every((z) => z.unentschieden === 0)).toBe(true);
+  it("nutzt alte Turniere mit legsZumSieg weiter", () => {
+    const t = erstelleTurnier(darts({ dartsModus: undefined, legsZumSieg: 4 }));
+    expect(modusFuer(t, "gruppe")).toEqual({ einheit: "legs", zumSieg: 4 });
   });
 });

@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { speicher } from "@/lib/speicher";
 import { fehlerText } from "@/lib/fehler";
-import { SPORTARTEN, SPORTART_LISTE, bestOfText } from "@/lib/turnier/sportarten";
+import { SPORTARTEN, SPORTART_LISTE } from "@/lib/turnier/sportarten";
+import { dartsRunden, modusFuer } from "@/lib/turnier/darts";
+import { DartsModusEditor } from "./DartsModusEditor";
 import {
   erstelleTurnier,
   pruefeEingabe,
@@ -72,7 +74,7 @@ export default function NeuesTurnierFormular() {
       ...alt,
       // Standardnamen wie "Feld 2" zu "Board 2" umbenennen, eigene Namen behalten
       felder: alt.felder.map((f, i) => (f === `${altOrt} ${i + 1}` ? `${r.ort.einzahl} ${i + 1}` : f)),
-      legsZumSieg: r.legsZumSieg,
+      dartsModus: r.legsZumSieg !== undefined ? (alt.dartsModus ?? {}) : undefined,
       spielMinuten: r.spielMinuten,
       pauseMinuten: r.pauseMinuten,
       punkteSieg: r.punkteSieg,
@@ -107,6 +109,7 @@ export default function NeuesTurnierFormular() {
       spiele: t.spiele.length,
       gruppenSpiele: t.spiele.filter((sp) => sp.phase === "gruppe").length,
       ende: new Date(ende).toISOString(),
+      runden: dartsRunden(t),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teamText, sportart, e]);
@@ -256,19 +259,22 @@ export default function NeuesTurnierFormular() {
       </Abschnitt>
 
       {regeln.legsZumSieg !== undefined && (
-        <Abschnitt titel="Spielmodus">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Zahl
-              label="Legs zum Sieg"
-              wert={e.legsZumSieg ?? regeln.legsZumSieg}
-              min={1}
-              setzen={(v) => setze("legsZumSieg", Math.min(v, 20))}
+        <Abschnitt titel="Spielmodus pro Runde">
+          {vorschau ? (
+            <DartsModusEditor
+              runden={vorschau.runden}
+              modus={(r) => modusFuer({ sportart, einstellungen: e }, r)!}
+              setzen={(r, m) => setze("dartsModus", { ...e.dartsModus, [r]: m })}
             />
-            <p className="self-end pb-2 text-sm text-slate-600 sm:col-span-2">
-              {bestOfText(e.legsZumSieg ?? regeln.legsZumSieg)}. Eingetragen wird nur das Ergebnis
-              in Legs, z. B. {e.legsZumSieg ?? regeln.legsZumSieg}:1.
+          ) : (
+            <p className="text-sm text-slate-500">
+              Die Runden erscheinen hier, sobald genug Spieler eingetragen sind.
             </p>
-          </div>
+          )}
+          <p className="text-xs text-slate-500">
+            Eingetragen wird nur das Ergebnis, z. B. 3:1 Legs oder 2:0 Sätze. Später unter
+            Einstellungen änderbar.
+          </p>
         </Abschnitt>
       )}
 
