@@ -9,6 +9,7 @@ import {
 } from "./generator";
 import { anzeigeName, loeseAuf, tabelle, turnierSieger } from "./auswertung";
 import { dartsRunden, modusFuer, pruefeErgebnis } from "./darts";
+import { bestenlisten, pruefeStats } from "./statistik";
 import type { Spiel, Turnier } from "./types";
 
 function eingabe(teams: number, teil: Partial<TurnierEingabe["einstellungen"]> = {}): TurnierEingabe {
@@ -270,5 +271,53 @@ describe("Darts", () => {
   it("nutzt alte Turniere mit legsZumSieg weiter", () => {
     const t = erstelleTurnier(darts({ dartsModus: undefined, legsZumSieg: 4 }));
     expect(modusFuer(t, "gruppe")).toEqual({ einheit: "legs", zumSieg: 4 });
+  });
+});
+
+describe("Darts-Statistik", () => {
+  const t = () =>
+    erstelleTurnier({
+      name: "Stats",
+      sportart: "darts",
+      teamNamen: ["Anna", "Ben", "Carla"],
+      einstellungen: { ...standardEinstellungen("darts"), format: "gruppen", gruppenAnzahl: 1 },
+    });
+
+  it("prüft Eingaben", () => {
+    expect(pruefeStats({ average: 65.4, hundertachtzig: 2, highFinish: 170 })).toBeNull();
+    expect(pruefeStats({ average: 181 })).not.toBeNull();
+    expect(pruefeStats({ highFinish: 169 })).toMatch(/kein mögliches Finish/);
+    expect(pruefeStats({ highFinish: 1 })).not.toBeNull();
+    expect(pruefeStats({ hundertachtzig: 1.5 })).not.toBeNull();
+  });
+
+  it("baut Bestenlisten über alle Spiele", () => {
+    const tu = t();
+    const name = (id: string) => tu.teams.find((x) => x.id === id)!.name;
+    for (const sp of tu.spiele) {
+      const h = name((sp.heim as { teamId: string }).teamId);
+      const g = name((sp.gast as { teamId: string }).teamId);
+      const werte: Record<string, { average: number; hundertachtzig: number; highFinish: number | null }> = {
+        Anna: { average: 60, hundertachtzig: 1, highFinish: 100 },
+        Ben: { average: 80, hundertachtzig: 0, highFinish: null },
+        Carla: { average: 40, hundertachtzig: 2, highFinish: 121 },
+      };
+      sp.statsHeim = werte[h];
+      sp.statsGast = werte[g];
+    }
+    // Ein Spiel ohne Average für Anna
+    const annaSpiel = tu.spiele.find((sp) => sp.statsHeim?.average === 60)!;
+    annaSpiel.statsHeim = { average: null, hundertachtzig: 3 };
+    const b = bestenlisten(tu);
+    expect(b.average.map((z) => name(z.teamId))).toEqual(["Ben", "Anna", "Carla"]);
+    expect(b.average[1].spieleMitAverage).toBe(1);
+    expect(b.hundertachtzig.map((z) => [name(z.teamId), z.hundertachtzig])).toEqual([
+      ["Anna", 4],
+      ["Carla", 4],
+    ]);
+    expect(b.highFinish.map((z) => [name(z.teamId), z.highFinish])).toEqual([
+      ["Carla", 121],
+      ["Anna", 100],
+    ]);
   });
 });
