@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { anzeigeName, hatErgebnis, siegerSeite, spielBereit, spielEnde } from "@/lib/turnier/auswertung";
-import { SPORTARTEN } from "@/lib/turnier/sportarten";
+import { SPORTARTEN, pruefeErgebnis } from "@/lib/turnier/sportarten";
 import type { Spiel, Turnier } from "@/lib/turnier/types";
 import { uhrzeit } from "@/lib/format";
 
@@ -69,6 +69,11 @@ function SpielZeileInnen({ turnier, spiel, bearbeitbar, jetzt, speichern }: Prop
       setMeldung(`Im ${regeln.name} gibt es kein Unentschieden.`);
       return;
     }
+    const ungueltig = pruefeErgebnis(turnier, th, tg);
+    if (ungueltig) {
+      setMeldung(ungueltig);
+      return;
+    }
     let entscheidung = { entscheidungHeim: null as number | null, entscheidungGast: null as number | null };
     if (spiel.phase === "ko" && th === tg && regeln.entscheidung) {
       const a = zahl(eh);
@@ -130,7 +135,7 @@ function SpielZeileInnen({ turnier, spiel, bearbeitbar, jetzt, speichern }: Prop
     >
       <div className="mb-1 flex items-center justify-between text-xs text-slate-500">
         <span>
-          {uhrzeit(spiel.beginn)} · {turnier.einstellungen.felder[spiel.feld] ?? `Feld ${spiel.feld + 1}`}
+          {uhrzeit(spiel.beginn)} · {turnier.einstellungen.felder[spiel.feld] ?? `${regeln.ort.einzahl} ${spiel.feld + 1}`}
         </span>
         <span className="flex items-center gap-2">
           {laeuft && (

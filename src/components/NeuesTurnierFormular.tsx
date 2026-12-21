@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { speicher } from "@/lib/speicher";
 import { fehlerText } from "@/lib/fehler";
-import { SPORTARTEN, SPORTART_LISTE } from "@/lib/turnier/sportarten";
+import { SPORTARTEN, SPORTART_LISTE, bestOfText } from "@/lib/turnier/sportarten";
 import {
   erstelleTurnier,
   pruefeEingabe,
@@ -24,6 +24,17 @@ const BEISPIEL_TEAMS = [
   "Rot-Weiß Kirchdorf",
   "SC Seeheim",
   "TuS Waldkirch",
+];
+
+const BEISPIEL_SPIELER = [
+  "Anna Pfeil",
+  "Ben Bullseye",
+  "Carla Doppel",
+  "Dennis Triple",
+  "Eva Checkout",
+  "Felix Wurf",
+  "Greta Leg",
+  "Hannes Board",
 ];
 
 const FORMATE: { wert: Format; name: string; text: string }[] = [
@@ -49,11 +60,19 @@ export default function NeuesTurnierFormular() {
   const setze = <K extends keyof Einstellungen>(k: K, v: Einstellungen[K]) =>
     setE((alt) => ({ ...alt, [k]: v }));
 
+  const regeln = SPORTARTEN[sportart];
+  const wer = regeln.teilnehmer;
+  const ort = regeln.ort;
+
   const waehleSportart = (s: Sportart) => {
     setSportart(s);
     const r = SPORTARTEN[s];
+    const altOrt = SPORTARTEN[sportart].ort.einzahl;
     setE((alt) => ({
       ...alt,
+      // Standardnamen wie "Feld 2" zu "Board 2" umbenennen, eigene Namen behalten
+      felder: alt.felder.map((f, i) => (f === `${altOrt} ${i + 1}` ? `${r.ort.einzahl} ${i + 1}` : f)),
+      legsZumSieg: r.legsZumSieg,
       spielMinuten: r.spielMinuten,
       pauseMinuten: r.pauseMinuten,
       punkteSieg: r.punkteSieg,
@@ -66,7 +85,7 @@ export default function NeuesTurnierFormular() {
     const anzahl = Math.max(1, Math.min(20, n || 1));
     setE((alt) => ({
       ...alt,
-      felder: Array.from({ length: anzahl }, (_, i) => alt.felder[i] ?? `Feld ${i + 1}`),
+      felder: Array.from({ length: anzahl }, (_, i) => alt.felder[i] ?? `${ort.einzahl} ${i + 1}`),
     }));
   };
 
@@ -123,7 +142,7 @@ export default function NeuesTurnierFormular() {
         </label>
         <div>
           <span className="mb-1 block text-sm font-medium">Sportart</span>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             {SPORTART_LISTE.map((s) => (
               <button
                 type="button"
@@ -143,12 +162,16 @@ export default function NeuesTurnierFormular() {
         </div>
       </Abschnitt>
 
-      <Abschnitt titel={`Teams (${teamAnzahl})`}>
+      <Abschnitt titel={`${wer.mehrzahl} (${teamAnzahl})`}>
         <textarea
           className={`${feldKlasse} h-48 font-mono text-sm`}
           value={teamText}
           onChange={(ev) => setTeamText(ev.target.value)}
-          placeholder={"Ein Team pro Zeile\nFC Beispiel\nSV Muster"}
+          placeholder={
+            sportart === "darts"
+              ? "Ein Spieler pro Zeile\nAnna Beispiel\nMax Muster"
+              : "Ein Team pro Zeile\nFC Beispiel\nSV Muster"
+          }
         />
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <label className="flex items-center gap-2">
@@ -157,20 +180,23 @@ export default function NeuesTurnierFormular() {
               checked={auslosen}
               onChange={(ev) => setAuslosen(ev.target.checked)}
             />
-            Teams zufällig auf die Gruppen verteilen
+            {wer.mehrzahl} zufällig auf die Gruppen verteilen
           </label>
           <button
             type="button"
             className="text-emerald-700 hover:underline"
-            onClick={() => setTeamText(BEISPIEL_TEAMS.join("\n"))}
+            onClick={() =>
+              setTeamText((sportart === "darts" ? BEISPIEL_SPIELER : BEISPIEL_TEAMS).join("\n"))
+            }
           >
-            Beispielteams einfügen
+            {sportart === "darts" ? "Beispielspieler einfügen" : "Beispielteams einfügen"}
           </button>
         </div>
         {!auslosen && e.format !== "ko" && (
           <p className="text-xs text-slate-500">
-            Ohne Auslosung werden die Teams der Reihe nach verteilt (1. Team → Gruppe A, 2. Team →
-            Gruppe B …). So kannst du Favoriten auf verschiedene Gruppen setzen.
+            Ohne Auslosung werden die {wer.mehrzahl} der Reihe nach verteilt (1. {wer.einzahl} →
+            Gruppe A, 2. {wer.einzahl} → Gruppe B …). So kannst du Favoriten auf verschiedene
+            Gruppen setzen.
           </p>
         )}
       </Abschnitt>
@@ -229,7 +255,24 @@ export default function NeuesTurnierFormular() {
         </div>
       </Abschnitt>
 
-      <Abschnitt titel="Zeitplan und Spielfelder">
+      {regeln.legsZumSieg !== undefined && (
+        <Abschnitt titel="Spielmodus">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Zahl
+              label="Legs zum Sieg"
+              wert={e.legsZumSieg ?? regeln.legsZumSieg}
+              min={1}
+              setzen={(v) => setze("legsZumSieg", Math.min(v, 20))}
+            />
+            <p className="self-end pb-2 text-sm text-slate-600 sm:col-span-2">
+              {bestOfText(e.legsZumSieg ?? regeln.legsZumSieg)}. Eingetragen wird nur das Ergebnis
+              in Legs, z. B. {e.legsZumSieg ?? regeln.legsZumSieg}:1.
+            </p>
+          </div>
+        </Abschnitt>
+      )}
+
+      <Abschnitt titel={`Zeitplan und ${ort.mehrzahl}`}>
         <div className="grid gap-4 sm:grid-cols-4">
           <label className="block sm:col-span-2">
             <span className="mb-1 block text-sm font-medium">Beginn</span>
@@ -256,7 +299,7 @@ export default function NeuesTurnierFormular() {
           />
         </div>
         <Zahl
-          label="Anzahl Spielfelder"
+          label={`Anzahl ${ort.mehrzahl}`}
           wert={e.felder.length}
           min={1}
           setzen={setzeFeldAnzahl}
@@ -267,7 +310,7 @@ export default function NeuesTurnierFormular() {
               key={i}
               className={feldKlasse}
               value={f}
-              aria-label={`Name Spielfeld ${i + 1}`}
+              aria-label={`Name ${ort.einzahl} ${i + 1}`}
               onChange={(ev) =>
                 setze(
                   "felder",
@@ -283,7 +326,7 @@ export default function NeuesTurnierFormular() {
         <summary className="cursor-pointer font-semibold">Punktevergabe</summary>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <Zahl label="Sieg" wert={e.punkteSieg} min={0} setzen={(v) => setze("punkteSieg", v)} />
-          {SPORTARTEN[sportart].unentschiedenMoeglich && (
+          {regeln.unentschiedenMoeglich && (
             <Zahl
               label="Unentschieden"
               wert={e.punkteUnentschieden}
@@ -299,8 +342,9 @@ export default function NeuesTurnierFormular() {
           />
         </div>
         <p className="mt-3 text-xs text-slate-500">
-          Bei Punktgleichheit entscheiden {SPORTARTEN[sportart].einheit}-Differenz, mehr erzielte{" "}
-          {SPORTARTEN[sportart].einheit}, dann der direkte Vergleich.
+          Bei Punktgleichheit entscheiden {regeln.einheit}-Differenz, mehr{" "}
+          {regeln.legsZumSieg !== undefined ? "gewonnene" : "erzielte"}{" "}
+          {regeln.einheit}, dann der direkte Vergleich.
         </p>
       </details>
 
@@ -308,7 +352,7 @@ export default function NeuesTurnierFormular() {
         <div className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
           <strong>{vorschau.spiele} Spiele</strong>
           {e.format !== "ko" && ` (davon ${vorschau.gruppenSpiele} in den Gruppen)`} auf{" "}
-          {e.felder.length} {e.felder.length === 1 ? "Feld" : "Feldern"}. Voraussichtliches Ende:{" "}
+          {e.felder.length} {e.felder.length === 1 ? ort.einzahl : ortDativ(ort.mehrzahl)}. Voraussichtliches Ende:{" "}
           <strong>{uhrzeit(vorschau.ende)} Uhr</strong>.
         </div>
       )}
@@ -331,6 +375,11 @@ export default function NeuesTurnierFormular() {
       </button>
     </form>
   );
+}
+
+/** "Felder" → "Feldern", "Boards" bleibt. */
+function ortDativ(mehrzahl: string): string {
+  return mehrzahl.endsWith("er") ? `${mehrzahl}n` : mehrzahl;
 }
 
 function Abschnitt({ titel, children }: { titel: string; children: React.ReactNode }) {

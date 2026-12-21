@@ -7,6 +7,7 @@ const SPORTARTEN = [
   { emoji: "🤾", name: "Handball", info: "2-1-0 Punkte · 7m-Werfen", farbe: "from-sky-500/20" },
   { emoji: "🏀", name: "Basketball", info: "Kein Unentschieden · Punkte", farbe: "from-orange-500/20" },
   { emoji: "🏐", name: "Volleyball", info: "Wertung nach Sätzen", farbe: "from-amber-500/20" },
+  { emoji: "🎯", name: "Darts", info: "Spieler statt Teams · Best of Legs", farbe: "from-rose-500/20" },
 ];
 
 const FUNKTIONEN = [
@@ -92,7 +93,7 @@ export default function Landingpage() {
             </div>
             <dl className="mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-white/10 pt-6">
               {[
-                ["4", "Sportarten"],
+                ["5", "Sportarten"],
                 ["3", "Turniermodi"],
                 ["∞", "Spielfelder"],
               ].map(([zahl, text]) => (
@@ -117,7 +118,7 @@ export default function Landingpage() {
         <p className="mx-auto mt-3 max-w-2xl text-center text-3xl font-bold tracking-tight text-slate-900">
           Die passenden Regeln sind schon eingestellt
         </p>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {SPORTARTEN.map((s) => (
             <div
               key={s.name}
@@ -129,9 +130,6 @@ export default function Landingpage() {
             </div>
           ))}
         </div>
-        <p className="mt-6 text-center text-sm text-slate-500">
-          🎯 Darts ist in Arbeit.
-        </p>
       </section>
 
       {/* Funktionen */}

@@ -27,30 +27,35 @@ export function pruefeEingabe(e: TurnierEingabe): string[] {
   const fehler: string[] = [];
   const s = e.einstellungen;
   const namen = e.teamNamen.map((n) => n.trim()).filter(Boolean);
+  const r = SPORTARTEN[e.sportart];
+  const wer = r.teilnehmer.mehrzahl;
+  const ein = r.teilnehmer.einzahl;
   if (!e.name.trim()) fehler.push("Bitte gib dem Turnier einen Namen.");
-  if (namen.length < 2) fehler.push("Es braucht mindestens 2 Teams.");
+  if (namen.length < 2) fehler.push(`Es braucht mindestens 2 ${wer}.`);
   const doppelt = namen.filter((n, i) => namen.indexOf(n) !== i);
   if (doppelt.length)
-    fehler.push(`Doppelte Teamnamen: ${[...new Set(doppelt)].join(", ")}`);
-  if (s.felder.length < 1) fehler.push("Es braucht mindestens ein Spielfeld.");
+    fehler.push(`Doppelte Namen: ${[...new Set(doppelt)].join(", ")}`);
+  if (s.felder.length < 1) fehler.push(`Es braucht mindestens ein ${r.ort.einzahl}.`);
+  if (r.legsZumSieg !== undefined && !((s.legsZumSieg ?? r.legsZumSieg) >= 1))
+    fehler.push("Es braucht mindestens 1 Leg zum Sieg.");
   if (s.spielMinuten < 1) fehler.push("Die Spielzeit muss mindestens 1 Minute sein.");
   if (s.format !== "ko") {
     if (s.gruppenAnzahl < 1) fehler.push("Es braucht mindestens eine Gruppe.");
     else if (namen.length < s.gruppenAnzahl * 2)
       fehler.push(
-        `Für ${s.gruppenAnzahl} Gruppen braucht es mindestens ${s.gruppenAnzahl * 2} Teams.`,
+        `Für ${s.gruppenAnzahl} Gruppen braucht es mindestens ${s.gruppenAnzahl * 2} ${wer}.`,
       );
   }
   if (s.format === "gruppen_ko") {
     const kleinsteGruppe = Math.floor(namen.length / Math.max(1, s.gruppenAnzahl));
     if (s.weiterProGruppe < 1)
-      fehler.push("Mindestens ein Team pro Gruppe muss weiterkommen.");
+      fehler.push(`Mindestens ein ${ein} pro Gruppe muss weiterkommen.`);
     else if (s.weiterProGruppe > kleinsteGruppe)
       fehler.push(
-        `Pro Gruppe können höchstens ${kleinsteGruppe} Teams weiterkommen.`,
+        `Pro Gruppe können höchstens ${kleinsteGruppe} ${wer} weiterkommen.`,
       );
     else if (s.weiterProGruppe * s.gruppenAnzahl < 2)
-      fehler.push("Für die K.-o.-Runde müssen insgesamt mindestens 2 Teams weiterkommen.");
+      fehler.push(`Für die K.-o.-Runde müssen insgesamt mindestens 2 ${wer} weiterkommen.`);
   }
   return fehler;
 }
@@ -362,7 +367,7 @@ export function standardEinstellungen(sportart: Sportart): Einstellungen {
     format: "gruppen_ko",
     gruppenAnzahl: 2,
     weiterProGruppe: 2,
-    felder: ["Feld 1", "Feld 2"],
+    felder: [`${r.ort.einzahl} 1`, `${r.ort.einzahl} 2`],
     start: start.toISOString(),
     spielMinuten: r.spielMinuten,
     pauseMinuten: r.pauseMinuten,
@@ -370,5 +375,6 @@ export function standardEinstellungen(sportart: Sportart): Einstellungen {
     punkteUnentschieden: r.punkteUnentschieden,
     punkteNiederlage: r.punkteNiederlage,
     spielUmPlatz3: true,
+    ...(r.legsZumSieg !== undefined ? { legsZumSieg: r.legsZumSieg } : {}),
   };
 }

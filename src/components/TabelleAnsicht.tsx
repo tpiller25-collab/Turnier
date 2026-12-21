@@ -34,7 +34,7 @@ export function TabelleAnsicht({
         <thead className={dunkel ? "text-slate-400" : "text-slate-500"}>
           <tr className="text-xs">
             <th className="w-8 py-1.5 pl-3 text-left">#</th>
-            <th className="py-1.5 text-left">Team</th>
+            <th className="py-1.5 text-left">{regeln.teilnehmer.einzahl}</th>
             <th className="px-1 text-center" title="Spiele">Sp</th>
             <th className="hidden px-1 text-center sm:table-cell" title="Siege">S</th>
             {regeln.unentschiedenMoeglich && (
