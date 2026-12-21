@@ -7,6 +7,7 @@ import type { Spiel, Turnier } from "@/lib/turnier/types";
 import { uhrzeit } from "@/lib/format";
 import { TabelleAnsicht } from "./TabelleAnsicht";
 import { KoBaum } from "./KoBaum";
+import { BestenlistenAnsicht } from "./BestenlistenAnsicht";
 
 /** Anzeige für Bildschirm oder Beamer in der Halle. Aktualisiert sich selbst. */
 export function LiveAnsicht({ id }: { id: string }) {
@@ -76,6 +77,7 @@ export function LiveAnsicht({ id }: { id: string }) {
             </div>
           )}
           {koSichtbar && <KoBaum turnier={turnier} dunkel />}
+          {turnier.sportart === "darts" && <BestenlistenAnsicht turnier={turnier} dunkel max={5} />}
         </div>
       </div>
     </div>

@@ -39,6 +39,18 @@ export interface Spiel {
   /** Entscheidung bei Gleichstand im K.-o.-Spiel (Elfmeter, 7m-Werfen). */
   entscheidungHeim?: number | null;
   entscheidungGast?: number | null;
+  /** Nur Darts: freiwillige Statistik pro Spieler. */
+  statsHeim?: DartsStats;
+  statsGast?: DartsStats;
+}
+
+export interface DartsStats {
+  /** 3-Dart-Average im Spiel. */
+  average?: number | null;
+  /** Anzahl 180er. */
+  hundertachtzig?: number | null;
+  /** Höchstes Finish (Checkout) im Spiel. */
+  highFinish?: number | null;
 }
 
 export interface Einstellungen {

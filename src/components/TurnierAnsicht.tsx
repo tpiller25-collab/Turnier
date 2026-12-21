@@ -8,6 +8,7 @@ import { speicher } from "@/lib/speicher";
 import { SPORTARTEN } from "@/lib/turnier/sportarten";
 import { dartsRunden, modusFuer } from "@/lib/turnier/darts";
 import { DartsModusEditor } from "./DartsModusEditor";
+import { BestenlistenAnsicht } from "./BestenlistenAnsicht";
 import { fortschritt, loeseAuf } from "@/lib/turnier/auswertung";
 import { erstelleSpielplan } from "@/lib/turnier/generator";
 import type { Spiel, Turnier } from "@/lib/turnier/types";
@@ -16,7 +17,7 @@ import { SpielZeile, type ErgebnisEingabe } from "./SpielZeile";
 import { TabelleAnsicht } from "./TabelleAnsicht";
 import { KoBaum } from "./KoBaum";
 
-type Reiter = "spielplan" | "tabellen" | "ko" | "einstellungen";
+type Reiter = "spielplan" | "tabellen" | "ko" | "statistik" | "einstellungen";
 
 export function TurnierAnsicht({ id }: { id: string }) {
   const { turnier, status, darfBearbeiten, fehler, aendern } = useTurnier(id);
@@ -51,6 +52,7 @@ export function TurnierAnsicht({ id }: { id: string }) {
     { wert: "spielplan", name: "Spielplan" },
     ...(hatGruppen ? [{ wert: "tabellen" as const, name: "Tabellen" }] : []),
     ...(hatKo ? [{ wert: "ko" as const, name: "K.-o.-Runde" }] : []),
+    ...(turnier.sportart === "darts" ? [{ wert: "statistik" as const, name: "Statistik" }] : []),
     ...(darfBearbeiten ? [{ wert: "einstellungen" as const, name: "Einstellungen" }] : []),
   ];
 
@@ -127,6 +129,7 @@ export function TurnierAnsicht({ id }: { id: string }) {
         </div>
       )}
       {reiter === "ko" && <KoBaum turnier={turnier} />}
+      {reiter === "statistik" && <BestenlistenAnsicht turnier={turnier} />}
       {reiter === "einstellungen" && darfBearbeiten && (
         <EinstellungenAnsicht turnier={turnier} aendern={aendern} />
       )}

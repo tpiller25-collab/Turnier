@@ -6,13 +6,11 @@ import { SPORTARTEN } from "@/lib/turnier/sportarten";
 import { einheitName, modusFuerSpiel, modusKurz, pruefeErgebnis } from "@/lib/turnier/darts";
 import type { Spiel, Turnier } from "@/lib/turnier/types";
 import { uhrzeit } from "@/lib/format";
+import { DartsStatsZeile } from "./DartsStatsZeile";
 
-export interface ErgebnisEingabe {
-  toreHeim: number | null;
-  toreGast: number | null;
-  entscheidungHeim?: number | null;
-  entscheidungGast?: number | null;
-}
+export type ErgebnisEingabe = Partial<
+  Pick<Spiel, "toreHeim" | "toreGast" | "entscheidungHeim" | "entscheidungGast" | "statsHeim" | "statsGast">
+>;
 
 interface Props {
   turnier: Turnier;
@@ -182,6 +180,15 @@ function SpielZeileInnen({ turnier, spiel, bearbeitbar, jetzt, speichern }: Prop
         </div>
       )}
       {meldung && <p className="mt-1 text-center text-xs text-red-600">{meldung}</p>}
+      {modus && bereit && (
+        <DartsStatsZeile
+          spiel={spiel}
+          heimName={heim.name}
+          gastName={gast.name}
+          bearbeitbar={bearbeitbar}
+          speichern={(e) => speichern(spiel.id, e)}
+        />
+      )}
     </div>
   );
 }
