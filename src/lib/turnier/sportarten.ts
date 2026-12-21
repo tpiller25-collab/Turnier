@@ -105,33 +105,3 @@ export const SPORTARTEN: Record<Sportart, SportRegeln> = {
 };
 
 export const SPORTART_LISTE = Object.keys(SPORTARTEN) as Sportart[];
-
-/** Regeln samt Legs-Modus des konkreten Turniers. */
-export function legsZumSieg(t: { sportart: Sportart; einstellungen: { legsZumSieg?: number } }): number | null {
-  const r = SPORTARTEN[t.sportart];
-  if (r.legsZumSieg === undefined) return null;
-  return t.einstellungen.legsZumSieg ?? r.legsZumSieg;
-}
-
-/** "Best of 5 Legs" für 3 Legs zum Sieg. */
-export function bestOfText(legs: number): string {
-  return `Best of ${legs * 2 - 1} Legs`;
-}
-
-/**
- * Prüft ein eingetragenes Ergebnis. Bei Darts muss genau einer die nötigen Legs
- * erreicht haben, der andere weniger. Liefert eine Fehlermeldung oder null.
- */
-export function pruefeErgebnis(
-  t: { sportart: Sportart; einstellungen: { legsZumSieg?: number } },
-  heim: number,
-  gast: number,
-): string | null {
-  const legs = legsZumSieg(t);
-  if (legs === null) return null;
-  const sieger = Math.max(heim, gast);
-  const verlierer = Math.min(heim, gast);
-  if (sieger !== legs || verlierer >= legs)
-    return `${bestOfText(legs)}: Der Sieger braucht genau ${legs} Legs, z. B. ${legs}:${legs - 1}.`;
-  return null;
-}

@@ -1,5 +1,6 @@
 import { gruppeAbgeschlossen, tabelle, teamName } from "@/lib/turnier/auswertung";
 import { SPORTARTEN } from "@/lib/turnier/sportarten";
+import { einheitName, modusFuer } from "@/lib/turnier/darts";
 import type { Gruppe, Turnier } from "@/lib/turnier/types";
 
 export function TabelleAnsicht({
@@ -13,6 +14,8 @@ export function TabelleAnsicht({
 }) {
   const zeilen = tabelle(turnier, gruppe.id);
   const regeln = SPORTARTEN[turnier.sportart];
+  const modus = modusFuer(turnier, "gruppe");
+  const einheit = modus ? einheitName({ ...modus, zumSieg: 2 }) : regeln.einheit;
   const weiter = turnier.einstellungen.format === "gruppen_ko" ? turnier.einstellungen.weiterProGruppe : 0;
   const fertig = gruppeAbgeschlossen(turnier, gruppe.id);
 
@@ -41,7 +44,7 @@ export function TabelleAnsicht({
               <th className="hidden px-1 text-center sm:table-cell" title="Unentschieden">U</th>
             )}
             <th className="hidden px-1 text-center sm:table-cell" title="Niederlagen">N</th>
-            <th className="px-1 text-center" title={regeln.einheit}>{regeln.einheitKurz}</th>
+            <th className="px-1 text-center" title={einheit}>{einheit === regeln.einheit ? regeln.einheitKurz : einheit}</th>
             <th className="px-1 text-center" title="Differenz">Diff</th>
             <th className="px-3 text-right" title="Punkte">Pkt</th>
           </tr>

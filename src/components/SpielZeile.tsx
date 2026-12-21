@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { anzeigeName, hatErgebnis, siegerSeite, spielBereit, spielEnde } from "@/lib/turnier/auswertung";
-import { SPORTARTEN, pruefeErgebnis } from "@/lib/turnier/sportarten";
+import { SPORTARTEN } from "@/lib/turnier/sportarten";
+import { einheitName, modusFuerSpiel, modusKurz, pruefeErgebnis } from "@/lib/turnier/darts";
 import type { Spiel, Turnier } from "@/lib/turnier/types";
 import { uhrzeit } from "@/lib/format";
 
@@ -36,6 +37,8 @@ export function SpielZeile(props: Props) {
 
 function SpielZeileInnen({ turnier, spiel, bearbeitbar, jetzt, speichern }: Props) {
   const regeln = SPORTARTEN[turnier.sportart];
+  const modus = modusFuerSpiel(turnier, spiel);
+  const einheit = modus ? einheitName({ ...modus, zumSieg: 2 }) : regeln.einheit;
   const heim = anzeigeName(turnier, spiel.heim);
   const gast = anzeigeName(turnier, spiel.gast);
   const bereit = spielBereit(turnier, spiel);
@@ -69,7 +72,7 @@ function SpielZeileInnen({ turnier, spiel, bearbeitbar, jetzt, speichern }: Prop
       setMeldung(`Im ${regeln.name} gibt es kein Unentschieden.`);
       return;
     }
-    const ungueltig = pruefeErgebnis(turnier, th, tg);
+    const ungueltig = pruefeErgebnis(turnier, spiel, th, tg);
     if (ungueltig) {
       setMeldung(ungueltig);
       return;
@@ -144,15 +147,16 @@ function SpielZeileInnen({ turnier, spiel, bearbeitbar, jetzt, speichern }: Prop
             </span>
           )}
           {titel}
+          {modus && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">{modusKurz(modus)}</span>}
         </span>
       </div>
       <div className="flex items-center gap-2">
         {name(heim, sieger === "heim")}
         {bearbeitbar && bereit ? (
           <div className="flex items-center gap-1">
-            {eingabe(h, setH, `${regeln.einheit} ${heim.name}`)}
+            {eingabe(h, setH, `${einheit} ${heim.name}`)}
             <span className="text-slate-400">:</span>
-            {eingabe(g, setG, `${regeln.einheit} ${gast.name}`)}
+            {eingabe(g, setG, `${einheit} ${gast.name}`)}
           </div>
         ) : (
           <span className="w-24 text-center font-semibold tabular-nums">

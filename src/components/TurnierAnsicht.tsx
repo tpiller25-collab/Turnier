@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useJetzt, useKonto, useTurnier } from "@/lib/useTurnier";
 import { speicher } from "@/lib/speicher";
-import { SPORTARTEN, bestOfText, legsZumSieg } from "@/lib/turnier/sportarten";
+import { SPORTARTEN } from "@/lib/turnier/sportarten";
+import { dartsRunden, modusFuer } from "@/lib/turnier/darts";
+import { DartsModusEditor } from "./DartsModusEditor";
 import { fortschritt, loeseAuf } from "@/lib/turnier/auswertung";
 import { erstelleSpielplan } from "@/lib/turnier/generator";
 import type { Spiel, Turnier } from "@/lib/turnier/types";
@@ -34,7 +36,6 @@ export function TurnierAnsicht({ id }: { id: string }) {
     );
 
   const regeln = SPORTARTEN[turnier.sportart];
-  const legs = legsZumSieg(turnier);
   const f = fortschritt(turnier);
   const hatGruppen = turnier.gruppen.length > 0;
   const hatKo = turnier.spiele.some((sp) => sp.phase === "ko");
@@ -58,8 +59,7 @@ export function TurnierAnsicht({ id }: { id: string }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="text-sm text-slate-500">
-            {regeln.emoji} {regeln.name}
-            {legs !== null && ` · ${bestOfText(legs)}`} · {datum(turnier.einstellungen.start)}
+            {regeln.emoji} {regeln.name} · {datum(turnier.einstellungen.start)}
           </div>
           <h1 className="text-2xl font-bold">{turnier.name}</h1>
           <div className="mt-2 flex items-center gap-2 text-sm text-slate-600">
@@ -286,6 +286,25 @@ function EinstellungenAnsicht({
           </div>
         </div>
       </section>
+
+      {regeln.legsZumSieg !== undefined && (
+        <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+          <h2 className="font-semibold">Spielmodus pro Runde</h2>
+          <DartsModusEditor
+            runden={dartsRunden(turnier)}
+            modus={(r) => modusFuer(turnier, r)!}
+            setzen={(r, m) =>
+              aendern((t) => {
+                t.einstellungen.dartsModus = { ...t.einstellungen.dartsModus, [r]: m };
+                return t;
+              })
+            }
+          />
+          <p className="text-xs text-slate-500">
+            Bereits eingetragene Ergebnisse bleiben stehen. Gilt für alle neuen Eingaben.
+          </p>
+        </section>
+      )}
 
       <section className="space-y-3 rounded-xl border border-red-200 bg-white p-5">
         <h2 className="font-semibold text-red-700">Gefahrenzone</h2>

@@ -36,8 +36,8 @@ export function pruefeEingabe(e: TurnierEingabe): string[] {
   if (doppelt.length)
     fehler.push(`Doppelte Namen: ${[...new Set(doppelt)].join(", ")}`);
   if (s.felder.length < 1) fehler.push(`Es braucht mindestens ein ${r.ort.einzahl}.`);
-  if (r.legsZumSieg !== undefined && !((s.legsZumSieg ?? r.legsZumSieg) >= 1))
-    fehler.push("Es braucht mindestens 1 Leg zum Sieg.");
+  if (s.dartsModus && Object.values(s.dartsModus).some((m) => !(m.zumSieg >= 1)))
+    fehler.push("Jede Runde braucht mindestens 1 Leg bzw. Satz zum Sieg.");
   if (s.spielMinuten < 1) fehler.push("Die Spielzeit muss mindestens 1 Minute sein.");
   if (s.format !== "ko") {
     if (s.gruppenAnzahl < 1) fehler.push("Es braucht mindestens eine Gruppe.");
@@ -375,6 +375,6 @@ export function standardEinstellungen(sportart: Sportart): Einstellungen {
     punkteUnentschieden: r.punkteUnentschieden,
     punkteNiederlage: r.punkteNiederlage,
     spielUmPlatz3: true,
-    ...(r.legsZumSieg !== undefined ? { legsZumSieg: r.legsZumSieg } : {}),
+    ...(r.legsZumSieg !== undefined ? { dartsModus: {} } : {}),
   };
 }
