@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Turnier } from "@/lib/turnier/types";
-import type { Speicher, TurnierKurz } from "./typen";
+import type { AnmeldeErgebnis, Konto, Speicher, TurnierKurz } from "./typen";
 
 interface Zeile {
   id: string;
@@ -19,25 +19,61 @@ interface Zeile {
 export class SupabaseSpeicher implements Speicher {
   readonly art = "supabase" as const;
   private client: SupabaseClient;
-  private anmeldung: Promise<string> | null = null;
+  private anonymeAnmeldung: Promise<string> | null = null;
 
   constructor(url: string, key: string) {
     this.client = createClient(url, key);
   }
 
   /** Liefert die Nutzer-ID und meldet das Gerät bei Bedarf anonym an. */
-  private nutzer(): Promise<string> {
-    this.anmeldung ??= (async () => {
-      const { data } = await this.client.auth.getSession();
-      if (data.session) return data.session.user.id;
-      const { data: neu, error } = await this.client.auth.signInAnonymously();
-      if (error || !neu.user) {
-        this.anmeldung = null;
-        throw new Error(`Anmeldung bei Supabase fehlgeschlagen: ${error?.message}`);
+  private async nutzer(): Promise<string> {
+    const { data } = await this.client.auth.getSession();
+    if (data.session) return data.session.user.id;
+    this.anonymeAnmeldung ??= (async () => {
+      try {
+        const { data: neu, error } = await this.client.auth.signInAnonymously();
+        if (error || !neu.user) throw new Error(`Anmeldung bei Supabase fehlgeschlagen: ${error?.message}`);
+        return neu.user.id;
+      } finally {
+        this.anonymeAnmeldung = null;
       }
-      return neu.user.id;
     })();
-    return this.anmeldung;
+    return this.anonymeAnmeldung;
+  }
+
+  async konto(): Promise<Konto> {
+    const { data } = await this.client.auth.getSession();
+    const user = data.session?.user;
+    if (!user) return { email: null, anonym: true };
+    return { email: user.email ?? null, anonym: user.is_anonymous ?? !user.email };
+  }
+
+  async anmelden(email: string, zurueckZu: string): Promise<AnmeldeErgebnis> {
+    const { data } = await this.client.auth.getSession();
+    if (data.session?.user.is_anonymous) {
+      // E-Mail an das Gerätekonto hängen: Turniere bleiben erhalten.
+      const { error } = await this.client.auth.updateUser({ email }, { emailRedirectTo: zurueckZu });
+      if (!error) return "verknuepft";
+      if (!/already|registered|exists/i.test(error.message) && error.code !== "email_exists") throw error;
+    }
+    const { error } = await this.client.auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: zurueckZu },
+    });
+    if (error) throw error;
+    return "anmeldung";
+  }
+
+  async abmelden() {
+    const { error } = await this.client.auth.signOut();
+    if (error) throw error;
+  }
+
+  kontoBeobachten(rueckruf: () => void) {
+    const { data } = this.client.auth.onAuthStateChange((ereignis) => {
+      if (ereignis !== "TOKEN_REFRESHED") setTimeout(rueckruf, 0);
+    });
+    return () => data.subscription.unsubscribe();
   }
 
   async liste(): Promise<TurnierKurz[]> {

@@ -6,17 +6,20 @@ import { speicher, type TurnierKurz } from "@/lib/speicher";
 import { fehlerText } from "@/lib/fehler";
 import { SPORTARTEN } from "@/lib/turnier/sportarten";
 import { datum } from "@/lib/format";
+import { useKonto } from "@/lib/useTurnier";
 
 export default function MeineTurniere() {
   const [turniere, setTurniere] = useState<TurnierKurz[] | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
+  const konto = useKonto();
 
+  // Nach An- oder Abmeldung neu laden, die Liste hängt am Konto
   useEffect(() => {
     speicher()
       .liste()
       .then(setTurniere)
       .catch((e) => setFehler(fehlerText(e)));
-  }, []);
+  }, [konto?.email, konto?.anonym]);
 
   return (
     <div className="space-y-4">
@@ -29,6 +32,16 @@ export default function MeineTurniere() {
           + Neues Turnier
         </Link>
       </div>
+      {konto?.anonym && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sky-50 p-4 text-sm text-sky-900 ring-1 ring-sky-100">
+          <span>
+            Du bist nicht angemeldet. Hier stehen nur Turniere, die du auf diesem Gerät angelegt hast.
+          </span>
+          <Link href="/anmelden" className="font-semibold text-sky-700 hover:underline">
+            Anmelden, um sie überall zu sehen →
+          </Link>
+        </div>
+      )}
       {fehler && <p className="text-red-600">{fehler}</p>}
       {turniere === null && !fehler && <p className="text-slate-500">Lädt …</p>}
       {turniere?.length === 0 && (

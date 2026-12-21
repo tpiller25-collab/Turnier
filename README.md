@@ -32,7 +32,12 @@ npm run build
 1. Projekt auf https://supabase.com anlegen.
 2. Unter *Authentication → Sign In / Providers* **Anonymous Sign-Ins** aktivieren. Jedes Gerät bekommt so automatisch ein Konto; nur wer ein Turnier angelegt hat, darf es bearbeiten. Lesen (z. B. Live-Ansicht) darf jeder mit dem Link.
 3. Den Inhalt von `supabase/migrations/0001_turniere.sql` im SQL-Editor ausführen.
-4. `.env.example` nach `.env.local` kopieren und URL und Anon-Key eintragen.
+4. Unter *Authentication → URL Configuration* die **Site URL** auf die Adresse der App setzen (z. B. `https://turnier-peach.vercel.app`) und unter **Redirect URLs** `https://turnier-peach.vercel.app/**` sowie für lokale Tests `http://localhost:3000/**` eintragen. Sonst führen die Anmeldelinks ins Leere.
+5. `.env.example` nach `.env.local` kopieren und URL und Publishable Key eintragen.
+
+### Anmeldung
+
+Ohne Anmeldung bekommt jedes Gerät ein anonymes Konto. Wer sich per E-Mail-Link anmeldet, sieht seine Turniere auf allen Geräten. Meldet sich ein anonymes Gerät mit einer neuen Adresse an, wird die E-Mail an das bestehende Konto gehängt und alle Turniere bleiben erhalten.
 
 Sobald die Variablen gesetzt sind, speichert die App in Supabase, und Zuschauer sehen Ergebnisse in Echtzeit.
 

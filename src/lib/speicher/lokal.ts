@@ -62,4 +62,18 @@ export class LokalerSpeicher implements Speicher {
   async darfBearbeiten(id: string) {
     return id in alle();
   }
+
+  async konto() {
+    return null;
+  }
+
+  async anmelden(): Promise<never> {
+    throw new Error("Ohne Supabase gibt es keine Anmeldung.");
+  }
+
+  async abmelden() {}
+
+  kontoBeobachten() {
+    return () => {};
+  }
 }
