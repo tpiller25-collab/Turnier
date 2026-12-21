@@ -83,12 +83,12 @@ export function TurnierAnsicht({ id }: { id: string }) {
 
       {fehler && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{fehler}</p>}
 
-      <nav className="flex gap-1 overflow-x-auto border-b border-slate-200">
+      <nav className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200">
         {reiterListe.map((r) => (
           <button
             key={r.wert}
             onClick={() => setReiter(r.wert)}
-            className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium ${
+            className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium ${
               reiter === r.wert
                 ? "border-emerald-600 text-emerald-700"
                 : "border-transparent text-slate-500 hover:text-slate-800"
