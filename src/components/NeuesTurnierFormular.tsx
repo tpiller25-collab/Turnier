@@ -272,7 +272,7 @@ export default function NeuesTurnierFormular() {
             </p>
           )}
           <p className="text-xs text-slate-500">
-            Eingetragen wird nur das Ergebnis, z. B. 3:1 Legs oder 2:0 Sätze. Später unter
+            Eingetragen wird nur das Ergebnis, z. B. 3:1 Legs oder 2:0 Sätze. Einen Satz gewinnt, wer zuerst 3 Legs hat. Später unter
             Einstellungen änderbar.
           </p>
         </Abschnitt>

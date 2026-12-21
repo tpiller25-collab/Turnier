@@ -42,7 +42,10 @@ export function DartsModusEditor({ runden, modus, setzen }: Props) {
               <option value="legs">Legs</option>
               <option value="saetze">Sätze</option>
             </select>
-            <span className="text-xs text-slate-500">{modusText(m).replace(/^First to \d+ \S+ /, "")}</span>
+            <span className="text-xs text-slate-500">
+              {modusText(m).replace(/^First to \d+ \S+ /, "")}
+              {m.einheit === "saetze" && " · 1 Satz = First to 3 Legs"}
+            </span>
           </div>
         );
       })}
