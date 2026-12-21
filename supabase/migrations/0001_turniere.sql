@@ -15,6 +15,10 @@ create index if not exists turniere_owner_idx on public.turniere (owner_id, geae
 
 alter table public.turniere enable row level security;
 
+-- Neuere Supabase-Projekte geben neuen Tabellen keine Rechte mehr automatisch.
+grant select on public.turniere to anon, authenticated;
+grant insert, update, delete on public.turniere to authenticated;
+
 create policy "Turniere sind öffentlich lesbar"
   on public.turniere for select
   using (true);

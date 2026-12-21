@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { speicher } from "@/lib/speicher";
+import { fehlerText } from "@/lib/fehler";
 import type { Turnier } from "@/lib/turnier/types";
 
 type Status = "laedt" | "bereit" | "fehlt" | "fehler";
@@ -24,7 +25,7 @@ export function useTurnier(id: string) {
       })
       .catch((e: unknown) => {
         if (!aktiv) return;
-        setFehler(String(e));
+        setFehler(fehlerText(e));
         setStatus("fehler");
       });
     s.darfBearbeiten(id).then((d) => aktiv && setDarfBearbeiten(d));
@@ -44,7 +45,7 @@ export function useTurnier(id: string) {
         await speicher().speichern(neu);
         setFehler(null);
       } catch (e) {
-        setFehler(`Speichern fehlgeschlagen: ${String(e)}`);
+        setFehler(`Speichern fehlgeschlagen: ${fehlerText(e)}`);
       }
     },
     [turnier],
