@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { speicher, type TurnierKurz } from "@/lib/speicher";
+import { fehlerText } from "@/lib/fehler";
 import { SPORTARTEN } from "@/lib/turnier/sportarten";
 import { datum } from "@/lib/format";
 
@@ -14,7 +15,7 @@ export default function MeineTurniere() {
     speicher()
       .liste()
       .then(setTurniere)
-      .catch((e) => setFehler(String(e)));
+      .catch((e) => setFehler(fehlerText(e)));
   }, []);
 
   return (

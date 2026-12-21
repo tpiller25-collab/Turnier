@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { speicher } from "@/lib/speicher";
+import { fehlerText } from "@/lib/fehler";
 import { SPORTARTEN, SPORTART_LISTE } from "@/lib/turnier/sportarten";
 import {
   erstelleTurnier,
@@ -101,7 +102,7 @@ export default function NeuesTurnierFormular() {
       await speicher().speichern(t);
       router.push(`/turnier/${t.id}`);
     } catch (err) {
-      setSpeicherFehler(String(err));
+      setSpeicherFehler(fehlerText(err));
       setSpeichert(false);
     }
   };
