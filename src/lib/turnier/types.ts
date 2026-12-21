@@ -1,4 +1,4 @@
-export type Sportart = "fussball" | "handball" | "basketball" | "volleyball";
+export type Sportart = "fussball" | "handball" | "basketball" | "volleyball" | "darts";
 
 export type Format = "gruppen_ko" | "gruppen" | "ko";
 
@@ -53,6 +53,8 @@ export interface Einstellungen {
   punkteUnentschieden: number;
   punkteNiederlage: number;
   spielUmPlatz3: boolean;
+  /** Nur Darts: Legs zum Sieg (3 = Best of 5). */
+  legsZumSieg?: number;
 }
 
 export interface Turnier {

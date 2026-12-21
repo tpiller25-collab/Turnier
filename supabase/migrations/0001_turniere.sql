@@ -5,7 +5,7 @@ create table if not exists public.turniere (
   id uuid primary key,
   owner_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   name text not null,
-  sportart text not null check (sportart in ('fussball', 'handball', 'basketball', 'volleyball')),
+  sportart text not null check (sportart in ('fussball', 'handball', 'basketball', 'volleyball', 'darts')),
   daten jsonb not null,
   erstellt_am timestamptz not null default now(),
   geaendert_am timestamptz not null default now()

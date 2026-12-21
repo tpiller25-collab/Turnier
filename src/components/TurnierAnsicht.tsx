@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useJetzt, useKonto, useTurnier } from "@/lib/useTurnier";
 import { speicher } from "@/lib/speicher";
-import { SPORTARTEN } from "@/lib/turnier/sportarten";
+import { SPORTARTEN, bestOfText, legsZumSieg } from "@/lib/turnier/sportarten";
 import { fortschritt, loeseAuf } from "@/lib/turnier/auswertung";
 import { erstelleSpielplan } from "@/lib/turnier/generator";
 import type { Spiel, Turnier } from "@/lib/turnier/types";
@@ -34,6 +34,7 @@ export function TurnierAnsicht({ id }: { id: string }) {
     );
 
   const regeln = SPORTARTEN[turnier.sportart];
+  const legs = legsZumSieg(turnier);
   const f = fortschritt(turnier);
   const hatGruppen = turnier.gruppen.length > 0;
   const hatKo = turnier.spiele.some((sp) => sp.phase === "ko");
@@ -57,7 +58,8 @@ export function TurnierAnsicht({ id }: { id: string }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="text-sm text-slate-500">
-            {regeln.emoji} {regeln.name} · {datum(turnier.einstellungen.start)}
+            {regeln.emoji} {regeln.name}
+            {legs !== null && ` · ${bestOfText(legs)}`} · {datum(turnier.einstellungen.start)}
           </div>
           <h1 className="text-2xl font-bold">{turnier.name}</h1>
           <div className="mt-2 flex items-center gap-2 text-sm text-slate-600">
@@ -157,6 +159,7 @@ function Spielplan({
     return [...map.entries()];
   }, [turnier, teamFilter]);
 
+  const wer = SPORTARTEN[turnier.sportart].teilnehmer;
   const felder = turnier.einstellungen.felder.length;
   const spalten = felder >= 3 ? "lg:grid-cols-3 md:grid-cols-2" : felder === 2 ? "md:grid-cols-2" : "";
 
@@ -167,9 +170,9 @@ function Spielplan({
           className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
           value={teamFilter}
           onChange={(e) => setTeamFilter(e.target.value)}
-          aria-label="Nach Team filtern"
+          aria-label={`Nach ${wer.einzahl} filtern`}
         >
-          <option value="">Alle Teams</option>
+          <option value="">Alle {wer.mehrzahl}</option>
           {[...turnier.teams]
             .sort((a, b) => a.name.localeCompare(b.name, "de"))
             .map((t) => (
@@ -230,6 +233,7 @@ function EinstellungenAnsicht({
   aendern: (fn: (t: Turnier) => Turnier) => Promise<void>;
 }) {
   const router = useRouter();
+  const regeln = SPORTARTEN[turnier.sportart];
   const eingabe =
     "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200";
 
@@ -246,7 +250,7 @@ function EinstellungenAnsicht({
           />
         </label>
         <div>
-          <span className="mb-1 block text-sm font-medium">Teams</span>
+          <span className="mb-1 block text-sm font-medium">{regeln.teilnehmer.mehrzahl}</span>
           <div className="grid gap-2 sm:grid-cols-2">
             {turnier.teams.map((team) => (
               <TextFeld
@@ -264,7 +268,7 @@ function EinstellungenAnsicht({
           </div>
         </div>
         <div>
-          <span className="mb-1 block text-sm font-medium">Spielfelder</span>
+          <span className="mb-1 block text-sm font-medium">{regeln.ort.mehrzahl}</span>
           <div className="grid gap-2 sm:grid-cols-2">
             {turnier.einstellungen.felder.map((feld, i) => (
               <TextFeld
