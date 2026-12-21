@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Turnierplaner
 
-## Getting Started
+Online-Turnierplaner für Fußball, Handball, Basketball und Volleyball. Teams eintragen, Modus wählen, und der Planer erstellt Gruppen, Spielplan mit Feldern und Uhrzeiten, Live-Tabellen und den K.-o.-Baum.
 
-First, run the development server:
+## Funktionen
+
+- **Modi:** Gruppen + K.-o., nur Gruppen (Liga), nur K.-o. (mit Freilosen, wenn die Teamzahl keine Zweierpotenz ist)
+- **Spielplan:** jeder gegen jeden je Gruppe, verteilt auf beliebig viele Spielfelder und Zeitslots; kein Team spielt doppelt, wenn möglich mit Pause zwischen zwei Spielen
+- **K.-o.-Runde:** Gruppenerste gegen Gruppenzweite über Kreuz, Teams aus derselben Gruppe treffen sich nicht sofort; optional Spiel um Platz 3
+- **Ergebnisse:** direkt im Spielplan eintippen; Tabellen und Turnierbaum aktualisieren sich sofort
+- **Regeln je Sportart:** Punktevergabe, Spielzeit, Tore/Punkte/Sätze, kein Unentschieden bei Basketball und Volleyball, Elfmeterschießen bzw. 7m-Werfen bei Gleichstand im K.-o.-Spiel
+- **Tabelle:** Punkte, Differenz, mehr erzielte Tore, direkter Vergleich
+- **Live-Ansicht** für Bildschirm oder Beamer in der Halle: laufende und nächste Spiele, letzte Ergebnisse, Tabellen, Turnierbaum
+
+## Lokal starten
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Dann http://localhost:3000 öffnen. Ohne weitere Einrichtung werden Turniere im Browser (localStorage) gespeichert.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm test        # Tests der Turnierlogik
+npm run lint
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Supabase anbinden
 
-## Learn More
+1. Projekt auf https://supabase.com anlegen.
+2. Unter *Authentication → Sign In / Providers* **Anonymous Sign-Ins** aktivieren. Jedes Gerät bekommt so automatisch ein Konto; nur wer ein Turnier angelegt hat, darf es bearbeiten. Lesen (z. B. Live-Ansicht) darf jeder mit dem Link.
+3. Den Inhalt von `supabase/migrations/0001_turniere.sql` im SQL-Editor ausführen.
+4. `.env.example` nach `.env.local` kopieren und URL und Anon-Key eintragen.
 
-To learn more about Next.js, take a look at the following resources:
+Sobald die Variablen gesetzt sind, speichert die App in Supabase, und Zuschauer sehen Ergebnisse in Echtzeit.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deployment auf Vercel
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Repository in Vercel importieren und die beiden Variablen `NEXT_PUBLIC_SUPABASE_URL` und `NEXT_PUBLIC_SUPABASE_ANON_KEY` unter *Settings → Environment Variables* eintragen.
 
-## Deploy on Vercel
+## Aufbau
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `src/lib/turnier/` – Turnierlogik ohne UI: Spielplan (`generator.ts`), Tabellen und K.-o.-Auflösung (`auswertung.ts`), Regeln je Sportart (`sportarten.ts`)
+- `src/lib/speicher/` – Speicherung lokal oder in Supabase
+- `src/components/` – Oberfläche (Spielplan, Tabelle, K.-o.-Baum, Live-Ansicht)
+- `src/app/` – Seiten: Start, `/neu`, `/turnier/[id]`, `/turnier/[id]/live`
