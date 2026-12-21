@@ -1,0 +1,68 @@
+export type Sportart = "fussball" | "handball" | "basketball" | "volleyball";
+
+export type Format = "gruppen_ko" | "gruppen" | "ko";
+
+export interface Team {
+  id: string;
+  name: string;
+}
+
+export interface Gruppe {
+  id: string;
+  name: string; // "A", "B", ...
+  teamIds: string[];
+}
+
+/** Woher ein Team in einem K.-o.-Spiel kommt. */
+export type Quelle =
+  | { typ: "team"; teamId: string }
+  | { typ: "gruppe"; gruppeId: string; platz: number }
+  | { typ: "sieger"; spielId: string }
+  | { typ: "verlierer"; spielId: string };
+
+export interface Spiel {
+  id: string;
+  phase: "gruppe" | "ko";
+  gruppeId?: string;
+  /** Spieltag in der Gruppe bzw. K.-o.-Runde (1 = erste Runde). */
+  runde: number;
+  /** Anzeigename der K.-o.-Runde, z. B. "Halbfinale". */
+  rundenName?: string;
+  /** Nummer des Spiels innerhalb der K.-o.-Runde, für die Anordnung im Baum. */
+  position?: number;
+  heim: Quelle;
+  gast: Quelle;
+  feld: number; // Index in einstellungen.felder
+  beginn: string; // ISO-Zeitpunkt
+  toreHeim: number | null;
+  toreGast: number | null;
+  /** Entscheidung bei Gleichstand im K.-o.-Spiel (Elfmeter, 7m-Werfen). */
+  entscheidungHeim?: number | null;
+  entscheidungGast?: number | null;
+}
+
+export interface Einstellungen {
+  format: Format;
+  gruppenAnzahl: number;
+  weiterProGruppe: number;
+  felder: string[];
+  start: string; // ISO-Zeitpunkt
+  spielMinuten: number;
+  pauseMinuten: number;
+  punkteSieg: number;
+  punkteUnentschieden: number;
+  punkteNiederlage: number;
+  spielUmPlatz3: boolean;
+}
+
+export interface Turnier {
+  id: string;
+  name: string;
+  sportart: Sportart;
+  erstelltAm: string;
+  geaendertAm: string;
+  teams: Team[];
+  gruppen: Gruppe[];
+  spiele: Spiel[];
+  einstellungen: Einstellungen;
+}

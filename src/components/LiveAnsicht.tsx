@@ -1,0 +1,125 @@
+"use client";
+
+import { useJetzt, useTurnier } from "@/lib/useTurnier";
+import { SPORTARTEN } from "@/lib/turnier/sportarten";
+import { anzeigeName, hatErgebnis, spielEnde } from "@/lib/turnier/auswertung";
+import type { Spiel, Turnier } from "@/lib/turnier/types";
+import { uhrzeit } from "@/lib/format";
+import { TabelleAnsicht } from "./TabelleAnsicht";
+import { KoBaum } from "./KoBaum";
+
+/** Anzeige für Bildschirm oder Beamer in der Halle. Aktualisiert sich selbst. */
+export function LiveAnsicht({ id }: { id: string }) {
+  const { turnier, status } = useTurnier(id);
+  const jetzt = useJetzt(15_000);
+
+  if (status === "laedt") return <p className="p-8 text-slate-400">Lädt …</p>;
+  if (!turnier) return <p className="p-8 text-slate-400">Turnier nicht gefunden.</p>;
+
+  const offen = turnier.spiele
+    .filter((sp) => !hatErgebnis(sp))
+    .sort((a, b) => a.beginn.localeCompare(b.beginn) || a.feld - b.feld);
+  const laufend = offen.filter(
+    (sp) => new Date(sp.beginn).getTime() <= jetzt && jetzt < spielEnde(turnier, sp),
+  );
+  const rest = offen.filter((sp) => !laufend.includes(sp));
+  const naechsterBeginn = rest[0]?.beginn;
+  const naechste = rest.filter((sp) => sp.beginn === naechsterBeginn);
+  const letzte = turnier.spiele
+    .filter(hatErgebnis)
+    .sort((a, b) => b.beginn.localeCompare(a.beginn) || a.feld - b.feld)
+    .slice(0, 6);
+  const koSichtbar = turnier.spiele.some((sp) => sp.phase === "ko");
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-auto bg-slate-900 p-6 text-slate-100">
+      <header className="mb-6 flex items-center justify-between">
+        <div>
+          <div className="text-sm text-slate-400">
+            {SPORTARTEN[turnier.sportart].emoji} {SPORTARTEN[turnier.sportart].name}
+          </div>
+          <h1 className="text-3xl font-bold">{turnier.name}</h1>
+        </div>
+        <div className="text-4xl font-bold tabular-nums">{uhrzeit(new Date(jetzt).toISOString())}</div>
+      </header>
+
+      <div className="grid gap-6 xl:grid-cols-[1fr_1.2fr]">
+        <div className="space-y-6">
+          {laufend.length > 0 && (
+            <Block titel="Läuft gerade" akzent>
+              {laufend.map((sp) => (
+                <LiveSpiel key={sp.id} turnier={turnier} spiel={sp} />
+              ))}
+            </Block>
+          )}
+          {naechste.length > 0 && (
+            <Block titel={`Als Nächstes · ${uhrzeit(naechsterBeginn!)} Uhr`}>
+              {naechste.map((sp) => (
+                <LiveSpiel key={sp.id} turnier={turnier} spiel={sp} />
+              ))}
+            </Block>
+          )}
+          {letzte.length > 0 && (
+            <Block titel="Letzte Ergebnisse">
+              {letzte.map((sp) => (
+                <LiveSpiel key={sp.id} turnier={turnier} spiel={sp} />
+              ))}
+            </Block>
+          )}
+        </div>
+        <div className="space-y-6">
+          {turnier.gruppen.length > 0 && (
+            <div className="grid gap-4 lg:grid-cols-2">
+              {turnier.gruppen.map((g) => (
+                <TabelleAnsicht key={g.id} turnier={turnier} gruppe={g} dunkel />
+              ))}
+            </div>
+          )}
+          {koSichtbar && <KoBaum turnier={turnier} dunkel />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Block({ titel, akzent, children }: { titel: string; akzent?: boolean; children: React.ReactNode }) {
+  return (
+    <section>
+      <h2
+        className={`mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide ${
+          akzent ? "text-amber-400" : "text-slate-400"
+        }`}
+      >
+        {akzent && <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-amber-400" />}
+        {titel}
+      </h2>
+      <div className="space-y-2">{children}</div>
+    </section>
+  );
+}
+
+function LiveSpiel({ turnier, spiel }: { turnier: Turnier; spiel: Spiel }) {
+  const heim = anzeigeName(turnier, spiel.heim);
+  const gast = anzeigeName(turnier, spiel.gast);
+  const info =
+    spiel.phase === "gruppe"
+      ? `Gruppe ${turnier.gruppen.find((g) => g.id === spiel.gruppeId)?.name}`
+      : spiel.rundenName;
+  return (
+    <div className="rounded-xl bg-slate-800 px-4 py-3">
+      <div className="mb-1 flex justify-between text-xs text-slate-400">
+        <span>{turnier.einstellungen.felder[spiel.feld]}</span>
+        <span>{info}</span>
+      </div>
+      <div className="flex items-center gap-3 text-lg">
+        <span className={`flex-1 truncate text-right ${heim.fest ? "" : "italic text-slate-500"}`}>
+          {heim.name}
+        </span>
+        <span className="w-20 text-center text-2xl font-bold tabular-nums">
+          {hatErgebnis(spiel) ? `${spiel.toreHeim}:${spiel.toreGast}` : "–:–"}
+        </span>
+        <span className={`flex-1 truncate ${gast.fest ? "" : "italic text-slate-500"}`}>{gast.name}</span>
+      </div>
+    </div>
+  );
+}

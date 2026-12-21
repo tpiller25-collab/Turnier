@@ -1,0 +1,65 @@
+import type { Turnier } from "@/lib/turnier/types";
+import { kurz, type Speicher, type TurnierKurz } from "./typen";
+
+const SCHLUESSEL = "turnierplaner:turniere";
+const EREIGNIS = "turnierplaner:geaendert";
+
+function alle(): Record<string, Turnier> {
+  try {
+    return JSON.parse(localStorage.getItem(SCHLUESSEL) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+
+function schreibe(daten: Record<string, Turnier>) {
+  localStorage.setItem(SCHLUESSEL, JSON.stringify(daten));
+  window.dispatchEvent(new Event(EREIGNIS));
+}
+
+/** Speichert alles im localStorage des Browsers. Ideal zum Ausprobieren ohne Server. */
+export class LokalerSpeicher implements Speicher {
+  readonly art = "lokal" as const;
+
+  async liste(): Promise<TurnierKurz[]> {
+    return Object.values(alle())
+      .map(kurz)
+      .sort((a, b) => b.geaendertAm.localeCompare(a.geaendertAm));
+  }
+
+  async laden(id: string) {
+    return alle()[id] ?? null;
+  }
+
+  async speichern(t: Turnier) {
+    const daten = alle();
+    daten[t.id] = t;
+    schreibe(daten);
+  }
+
+  async loeschen(id: string) {
+    const daten = alle();
+    delete daten[id];
+    schreibe(daten);
+  }
+
+  beobachten(id: string, rueckruf: (t: Turnier) => void) {
+    const pruefen = () => {
+      const t = alle()[id];
+      if (t) rueckruf(t);
+    };
+    const beiStorage = (e: StorageEvent) => {
+      if (e.key === SCHLUESSEL) pruefen();
+    };
+    window.addEventListener("storage", beiStorage);
+    window.addEventListener(EREIGNIS, pruefen);
+    return () => {
+      window.removeEventListener("storage", beiStorage);
+      window.removeEventListener(EREIGNIS, pruefen);
+    };
+  }
+
+  async darfBearbeiten(id: string) {
+    return id in alle();
+  }
+}

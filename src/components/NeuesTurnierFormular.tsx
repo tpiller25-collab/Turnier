@@ -1,0 +1,367 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { speicher } from "@/lib/speicher";
+import { SPORTARTEN, SPORTART_LISTE } from "@/lib/turnier/sportarten";
+import {
+  erstelleTurnier,
+  pruefeEingabe,
+  standardEinstellungen,
+  type TurnierEingabe,
+} from "@/lib/turnier/generator";
+import type { Einstellungen, Format, Sportart } from "@/lib/turnier/types";
+import { alsLokalesDatum, uhrzeit } from "@/lib/format";
+import { spielEnde } from "@/lib/turnier/auswertung";
+
+const BEISPIEL_TEAMS = [
+  "FC Sonnenberg",
+  "SV Talblick",
+  "TSV Eichenhain",
+  "SG Lindenau",
+  "VfB Mühlbach",
+  "Rot-Weiß Kirchdorf",
+  "SC Seeheim",
+  "TuS Waldkirch",
+];
+
+const FORMATE: { wert: Format; name: string; text: string }[] = [
+  { wert: "gruppen_ko", name: "Gruppen + K.-o.", text: "Gruppenphase, danach Finalrunde" },
+  { wert: "gruppen", name: "Nur Gruppen", text: "Jeder gegen jeden, z. B. als Liga" },
+  { wert: "ko", name: "Nur K.-o.", text: "Wer verliert, ist raus" },
+];
+
+const feldKlasse =
+  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200";
+
+export default function NeuesTurnierFormular() {
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [sportart, setSportart] = useState<Sportart>("fussball");
+  const [teamText, setTeamText] = useState("");
+  const [auslosen, setAuslosen] = useState(false);
+  const [e, setE] = useState<Einstellungen>(() => standardEinstellungen("fussball"));
+  const [gesendet, setGesendet] = useState(false);
+  const [speichert, setSpeichert] = useState(false);
+  const [speicherFehler, setSpeicherFehler] = useState<string | null>(null);
+
+  const setze = <K extends keyof Einstellungen>(k: K, v: Einstellungen[K]) =>
+    setE((alt) => ({ ...alt, [k]: v }));
+
+  const waehleSportart = (s: Sportart) => {
+    setSportart(s);
+    const r = SPORTARTEN[s];
+    setE((alt) => ({
+      ...alt,
+      spielMinuten: r.spielMinuten,
+      pauseMinuten: r.pauseMinuten,
+      punkteSieg: r.punkteSieg,
+      punkteUnentschieden: r.punkteUnentschieden,
+      punkteNiederlage: r.punkteNiederlage,
+    }));
+  };
+
+  const setzeFeldAnzahl = (n: number) => {
+    const anzahl = Math.max(1, Math.min(20, n || 1));
+    setE((alt) => ({
+      ...alt,
+      felder: Array.from({ length: anzahl }, (_, i) => alt.felder[i] ?? `Feld ${i + 1}`),
+    }));
+  };
+
+  const eingabe: TurnierEingabe = {
+    name,
+    sportart,
+    teamNamen: teamText.split("\n"),
+    einstellungen: e,
+    auslosen,
+  };
+  const fehler = pruefeEingabe(eingabe);
+  const teamAnzahl = eingabe.teamNamen.filter((n) => n.trim()).length;
+
+  const vorschau = useMemo(() => {
+    if (pruefeEingabe({ ...eingabe, name: "x" }).length) return null;
+    const t = erstelleTurnier({ ...eingabe, name: "x", auslosen: false });
+    const ende = Math.max(...t.spiele.map((sp) => spielEnde(t, sp)));
+    return {
+      spiele: t.spiele.length,
+      gruppenSpiele: t.spiele.filter((sp) => sp.phase === "gruppe").length,
+      ende: new Date(ende).toISOString(),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teamText, sportart, e]);
+
+  const absenden = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    setGesendet(true);
+    if (fehler.length) return;
+    setSpeichert(true);
+    try {
+      const t = erstelleTurnier(eingabe);
+      await speicher().speichern(t);
+      router.push(`/turnier/${t.id}`);
+    } catch (err) {
+      setSpeicherFehler(String(err));
+      setSpeichert(false);
+    }
+  };
+
+  return (
+    <form onSubmit={absenden} className="mx-auto max-w-3xl space-y-6">
+      <h1 className="text-2xl font-bold">Neues Turnier</h1>
+
+      <Abschnitt titel="Allgemein">
+        <label className="block">
+          <span className="mb-1 block text-sm font-medium">Name des Turniers</span>
+          <input
+            className={feldKlasse}
+            value={name}
+            onChange={(ev) => setName(ev.target.value)}
+            placeholder="z. B. Sommercup 2027"
+          />
+        </label>
+        <div>
+          <span className="mb-1 block text-sm font-medium">Sportart</span>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {SPORTART_LISTE.map((s) => (
+              <button
+                type="button"
+                key={s}
+                onClick={() => waehleSportart(s)}
+                className={`rounded-lg border px-3 py-3 text-left ${
+                  sportart === s
+                    ? "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200"
+                    : "border-slate-300 bg-white hover:border-slate-400"
+                }`}
+              >
+                <div className="text-2xl">{SPORTARTEN[s].emoji}</div>
+                <div className="font-medium">{SPORTARTEN[s].name}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </Abschnitt>
+
+      <Abschnitt titel={`Teams (${teamAnzahl})`}>
+        <textarea
+          className={`${feldKlasse} h-48 font-mono text-sm`}
+          value={teamText}
+          onChange={(ev) => setTeamText(ev.target.value)}
+          placeholder={"Ein Team pro Zeile\nFC Beispiel\nSV Muster"}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={auslosen}
+              onChange={(ev) => setAuslosen(ev.target.checked)}
+            />
+            Teams zufällig auf die Gruppen verteilen
+          </label>
+          <button
+            type="button"
+            className="text-emerald-700 hover:underline"
+            onClick={() => setTeamText(BEISPIEL_TEAMS.join("\n"))}
+          >
+            Beispielteams einfügen
+          </button>
+        </div>
+        {!auslosen && e.format !== "ko" && (
+          <p className="text-xs text-slate-500">
+            Ohne Auslosung werden die Teams der Reihe nach verteilt (1. Team → Gruppe A, 2. Team →
+            Gruppe B …). So kannst du Favoriten auf verschiedene Gruppen setzen.
+          </p>
+        )}
+      </Abschnitt>
+
+      <Abschnitt titel="Modus">
+        <div className="grid gap-2 sm:grid-cols-3">
+          {FORMATE.map((f) => (
+            <button
+              type="button"
+              key={f.wert}
+              onClick={() =>
+                setE((alt) => ({
+                  ...alt,
+                  format: f.wert,
+                  gruppenAnzahl: f.wert === "gruppen" && alt.format !== "gruppen" ? 1 : alt.gruppenAnzahl,
+                }))
+              }
+              className={`rounded-lg border px-3 py-3 text-left ${
+                e.format === f.wert
+                  ? "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200"
+                  : "border-slate-300 bg-white hover:border-slate-400"
+              }`}
+            >
+              <div className="font-medium">{f.name}</div>
+              <div className="text-sm text-slate-500">{f.text}</div>
+            </button>
+          ))}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {e.format !== "ko" && (
+            <Zahl
+              label="Anzahl Gruppen"
+              wert={e.gruppenAnzahl}
+              min={1}
+              setzen={(v) => setze("gruppenAnzahl", v)}
+            />
+          )}
+          {e.format === "gruppen_ko" && (
+            <Zahl
+              label="Weiter pro Gruppe"
+              wert={e.weiterProGruppe}
+              min={1}
+              setzen={(v) => setze("weiterProGruppe", v)}
+            />
+          )}
+          {e.format !== "gruppen" && (
+            <label className="flex items-center gap-2 self-end pb-2 text-sm">
+              <input
+                type="checkbox"
+                checked={e.spielUmPlatz3}
+                onChange={(ev) => setze("spielUmPlatz3", ev.target.checked)}
+              />
+              Spiel um Platz 3
+            </label>
+          )}
+        </div>
+      </Abschnitt>
+
+      <Abschnitt titel="Zeitplan und Spielfelder">
+        <div className="grid gap-4 sm:grid-cols-4">
+          <label className="block sm:col-span-2">
+            <span className="mb-1 block text-sm font-medium">Beginn</span>
+            <input
+              type="datetime-local"
+              className={feldKlasse}
+              value={alsLokalesDatum(e.start)}
+              onChange={(ev) =>
+                ev.target.value && setze("start", new Date(ev.target.value).toISOString())
+              }
+            />
+          </label>
+          <Zahl
+            label="Spielzeit (Min.)"
+            wert={e.spielMinuten}
+            min={1}
+            setzen={(v) => setze("spielMinuten", v)}
+          />
+          <Zahl
+            label="Pause (Min.)"
+            wert={e.pauseMinuten}
+            min={0}
+            setzen={(v) => setze("pauseMinuten", v)}
+          />
+        </div>
+        <Zahl
+          label="Anzahl Spielfelder"
+          wert={e.felder.length}
+          min={1}
+          setzen={setzeFeldAnzahl}
+        />
+        <div className="grid gap-2 sm:grid-cols-4">
+          {e.felder.map((f, i) => (
+            <input
+              key={i}
+              className={feldKlasse}
+              value={f}
+              aria-label={`Name Spielfeld ${i + 1}`}
+              onChange={(ev) =>
+                setze(
+                  "felder",
+                  e.felder.map((x, j) => (j === i ? ev.target.value : x)),
+                )
+              }
+            />
+          ))}
+        </div>
+      </Abschnitt>
+
+      <details className="rounded-xl border border-slate-200 bg-white p-5">
+        <summary className="cursor-pointer font-semibold">Punktevergabe</summary>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <Zahl label="Sieg" wert={e.punkteSieg} min={0} setzen={(v) => setze("punkteSieg", v)} />
+          {SPORTARTEN[sportart].unentschiedenMoeglich && (
+            <Zahl
+              label="Unentschieden"
+              wert={e.punkteUnentschieden}
+              min={0}
+              setzen={(v) => setze("punkteUnentschieden", v)}
+            />
+          )}
+          <Zahl
+            label="Niederlage"
+            wert={e.punkteNiederlage}
+            min={0}
+            setzen={(v) => setze("punkteNiederlage", v)}
+          />
+        </div>
+        <p className="mt-3 text-xs text-slate-500">
+          Bei Punktgleichheit entscheiden {SPORTARTEN[sportart].einheit}-Differenz, mehr erzielte{" "}
+          {SPORTARTEN[sportart].einheit}, dann der direkte Vergleich.
+        </p>
+      </details>
+
+      {vorschau && (
+        <div className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
+          <strong>{vorschau.spiele} Spiele</strong>
+          {e.format !== "ko" && ` (davon ${vorschau.gruppenSpiele} in den Gruppen)`} auf{" "}
+          {e.felder.length} {e.felder.length === 1 ? "Feld" : "Feldern"}. Voraussichtliches Ende:{" "}
+          <strong>{uhrzeit(vorschau.ende)} Uhr</strong>.
+        </div>
+      )}
+
+      {gesendet && fehler.length > 0 && (
+        <ul className="list-disc rounded-xl bg-red-50 p-4 pl-8 text-sm text-red-700">
+          {fehler.map((f) => (
+            <li key={f}>{f}</li>
+          ))}
+        </ul>
+      )}
+      {speicherFehler && <p className="text-sm text-red-700">{speicherFehler}</p>}
+
+      <button
+        type="submit"
+        disabled={speichert}
+        className="w-full rounded-lg bg-emerald-600 px-4 py-3 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+      >
+        {speichert ? "Wird erstellt …" : "Turnier erstellen"}
+      </button>
+    </form>
+  );
+}
+
+function Abschnitt({ titel, children }: { titel: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+      <h2 className="font-semibold">{titel}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Zahl({
+  label,
+  wert,
+  min,
+  setzen,
+}: {
+  label: string;
+  wert: number;
+  min: number;
+  setzen: (v: number) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-sm font-medium">{label}</span>
+      <input
+        type="number"
+        min={min}
+        className={feldKlasse}
+        value={Number.isFinite(wert) ? wert : ""}
+        onChange={(ev) => setzen(ev.target.value === "" ? min : Math.max(min, Number(ev.target.value)))}
+      />
+    </label>
+  );
+}
