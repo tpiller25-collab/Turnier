@@ -12,23 +12,32 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="de" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
-        <header className="border-b border-slate-200 bg-white/80 backdrop-blur print:hidden">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+        <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur print:hidden">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3">
             <Link href="/" className="flex items-center gap-2 font-bold text-slate-900">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-600 text-white">
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
                 🏆
               </span>
               Turnierplaner
             </Link>
-            <Link
-              href="/neu"
-              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700"
-            >
-              Neues Turnier
-            </Link>
+            <nav className="flex items-center gap-1 text-sm">
+              <Link
+                href="/turniere"
+                className="whitespace-nowrap rounded-lg px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              >
+                Meine Turniere
+              </Link>
+              <Link
+                href="/neu"
+                className="whitespace-nowrap rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700"
+              >
+                <span className="sm:hidden">+ Neu</span>
+                <span className="hidden sm:inline">Neues Turnier</span>
+              </Link>
+            </nav>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
+        <main className="flex-1">{children}</main>
       </body>
     </html>
   );
