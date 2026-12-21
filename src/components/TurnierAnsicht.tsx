@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { useJetzt, useTurnier } from "@/lib/useTurnier";
+import { useJetzt, useKonto, useTurnier } from "@/lib/useTurnier";
 import { speicher } from "@/lib/speicher";
 import { SPORTARTEN } from "@/lib/turnier/sportarten";
 import { fortschritt, loeseAuf } from "@/lib/turnier/auswertung";
@@ -20,6 +20,7 @@ export function TurnierAnsicht({ id }: { id: string }) {
   const { turnier, status, darfBearbeiten, fehler, aendern } = useTurnier(id);
   const [reiter, setReiter] = useState<Reiter>("spielplan");
   const jetzt = useJetzt();
+  const konto = useKonto();
 
   if (status === "laedt") return <p className="text-slate-500">Lädt …</p>;
   if (status === "fehlt" || !turnier)
@@ -82,6 +83,15 @@ export function TurnierAnsicht({ id }: { id: string }) {
       </div>
 
       {fehler && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{fehler}</p>}
+      {!darfBearbeiten && konto?.anonym && (
+        <p className="rounded-lg bg-slate-100 p-3 text-sm text-slate-600">
+          Du siehst dieses Turnier als Zuschauer. Ist es deins?{" "}
+          <Link href="/anmelden" className="font-semibold text-emerald-700 hover:underline">
+            Melde dich an
+          </Link>
+          , um Ergebnisse einzutragen.
+        </p>
+      )}
 
       <nav className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200">
         {reiterListe.map((r) => (

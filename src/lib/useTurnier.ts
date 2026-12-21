@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { speicher } from "@/lib/speicher";
+import { speicher, type Konto } from "@/lib/speicher";
 import { fehlerText } from "@/lib/fehler";
 import type { Turnier } from "@/lib/turnier/types";
 
@@ -28,11 +28,14 @@ export function useTurnier(id: string) {
         setFehler(fehlerText(e));
         setStatus("fehler");
       });
-    s.darfBearbeiten(id).then((d) => aktiv && setDarfBearbeiten(d));
+    const rechtePruefen = () => s.darfBearbeiten(id).then((d) => aktiv && setDarfBearbeiten(d));
+    rechtePruefen();
     const abmelden = s.beobachten(id, (t) => aktiv && setTurnier(t));
+    const kontoAbmelden = s.kontoBeobachten(rechtePruefen);
     return () => {
       aktiv = false;
       abmelden();
+      kontoAbmelden();
     };
   }, [id]);
 
@@ -62,4 +65,21 @@ export function useJetzt(intervallMs = 30_000): number {
     return () => clearInterval(t);
   }, [intervallMs]);
   return jetzt;
+}
+
+/** Angemeldetes Konto; undefined während des Ladens, null ohne Kontofunktion (lokal). */
+export function useKonto() {
+  const [konto, setKonto] = useState<Konto | null | undefined>(undefined);
+  useEffect(() => {
+    let aktiv = true;
+    const s = speicher();
+    const laden = () => s.konto().then((k) => aktiv && setKonto(k));
+    laden();
+    const abmelden = s.kontoBeobachten(laden);
+    return () => {
+      aktiv = false;
+      abmelden();
+    };
+  }, []);
+  return konto;
 }

@@ -12,6 +12,8 @@ export function fehlerText(e: unknown): string {
     tipp = "In Supabase unter Authentication → Sign In / Providers „Allow anonymous sign-ins“ einschalten.";
   else if (code === "42501" || /row-level security/i.test(nachricht))
     tipp = "Keine Berechtigung. Nur wer das Turnier angelegt hat, darf es ändern.";
+  else if (code === "over_email_send_rate_limit" || /rate limit/i.test(nachricht))
+    tipp = "Gerade wurden zu viele E-Mails verschickt. Bitte in ein paar Minuten noch einmal versuchen.";
   else if (/failed to fetch|networkerror/i.test(nachricht))
     tipp = "Keine Verbindung zu Supabase. Stimmt NEXT_PUBLIC_SUPABASE_URL?";
   else if (/invalid api key|no api key/i.test(nachricht))
