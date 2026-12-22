@@ -11,6 +11,7 @@ Online-Turnierplaner für Fußball, Handball, Basketball und Volleyball. Teams e
 - **Regeln je Sportart:** Punktevergabe, Spielzeit, Tore/Punkte/Sätze, kein Unentschieden bei Basketball und Volleyball, Elfmeterschießen bzw. 7m-Werfen bei Gleichstand im K.-o.-Spiel
 - **Tabelle:** Punkte, Differenz, mehr erzielte Tore, direkter Vergleich
 - **Live-Ansicht** für Bildschirm oder Beamer in der Halle: laufende und nächste Spiele, letzte Ergebnisse, Tabellen, Turnierbaum
+- **QR-Code:** druckfertiges A4-Blatt zum Aufhängen; Zuschauer scannen es und sehen Spielplan und Ergebnisse live am Handy
 
 ## Lokal starten
 
@@ -50,4 +51,4 @@ Repository in Vercel importieren und die beiden Variablen `NEXT_PUBLIC_SUPABASE_
 - `src/lib/turnier/` – Turnierlogik ohne UI: Spielplan (`generator.ts`), Tabellen und K.-o.-Auflösung (`auswertung.ts`), Regeln je Sportart (`sportarten.ts`)
 - `src/lib/speicher/` – Speicherung lokal oder in Supabase
 - `src/components/` – Oberfläche (Spielplan, Tabelle, K.-o.-Baum, Live-Ansicht)
-- `src/app/` – Seiten: Start, `/neu`, `/turnier/[id]`, `/turnier/[id]/live`
+- `src/app/` – Seiten: Start, `/neu`, `/turnier/[id]`, `/turnier/[id]/live`, `/turnier/[id]/aushang`
