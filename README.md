@@ -11,7 +11,7 @@ Online-Turnierplaner für Fußball, Handball, Basketball und Volleyball. Teams e
 - **Regeln je Sportart:** Punktevergabe, Spielzeit, Tore/Punkte/Sätze, kein Unentschieden bei Basketball und Volleyball, Elfmeterschießen bzw. 7m-Werfen bei Gleichstand im K.-o.-Spiel
 - **Tabelle:** Punkte, Differenz, mehr erzielte Tore, direkter Vergleich
 - **Live-Ansicht** für Bildschirm oder Beamer in der Halle: laufende und nächste Spiele, letzte Ergebnisse, Tabellen, Turnierbaum
-- **QR-Code:** druckfertiges A4-Blatt zum Aufhängen; Zuschauer scannen es und sehen Spielplan und Ergebnisse live am Handy
+- **QR-Code:** druckfertiges A4-Blatt zum Aufhängen; Zuschauer scannen es und landen am Handy direkt in der Live-Ansicht
 
 ## Lokal starten
 

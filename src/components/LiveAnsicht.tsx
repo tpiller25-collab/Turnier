@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useJetzt, useTurnier } from "@/lib/useTurnier";
 import { SPORTARTEN } from "@/lib/turnier/sportarten";
 import { anzeigeName, hatErgebnis, spielEnde } from "@/lib/turnier/auswertung";
@@ -9,7 +10,7 @@ import { TabelleAnsicht } from "./TabelleAnsicht";
 import { KoBaum } from "./KoBaum";
 import { BestenlistenAnsicht } from "./BestenlistenAnsicht";
 
-/** Anzeige für Bildschirm oder Beamer in der Halle. Aktualisiert sich selbst. */
+/** Anzeige für Bildschirm oder Beamer in der Halle und, über den QR-Code, fürs Handy. Aktualisiert sich selbst. */
 export function LiveAnsicht({ id }: { id: string }) {
   const { turnier, status } = useTurnier(id);
   const jetzt = useJetzt(15_000);
@@ -33,19 +34,26 @@ export function LiveAnsicht({ id }: { id: string }) {
   const koSichtbar = turnier.spiele.some((sp) => sp.phase === "ko");
 
   return (
-    <div className="fixed inset-0 z-50 overflow-auto bg-slate-900 p-6 text-slate-100">
-      <header className="mb-6 flex items-center justify-between">
-        <div>
+    <div className="fixed inset-0 z-50 overflow-auto bg-slate-900 p-4 text-slate-100 sm:p-6">
+      <header className="mb-6 flex items-center justify-between gap-4">
+        <div className="min-w-0">
           <div className="text-sm text-slate-400">
             {SPORTARTEN[turnier.sportart].emoji} {SPORTARTEN[turnier.sportart].name}
           </div>
-          <h1 className="text-3xl font-bold">{turnier.name}</h1>
+          <h1 className="text-2xl font-bold wrap-anywhere sm:text-3xl">{turnier.name}</h1>
         </div>
-        <div className="text-4xl font-bold tabular-nums">{uhrzeit(new Date(jetzt).toISOString())}</div>
+        <div className="text-2xl font-bold tabular-nums sm:text-4xl">{uhrzeit(new Date(jetzt).toISOString())}</div>
       </header>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_1.2fr]">
-        <div className="space-y-6">
+      <Link
+        href={`/turnier/${turnier.id}`}
+        className="mb-6 block rounded-xl bg-slate-800 px-4 py-3 text-center font-semibold hover:bg-slate-700 md:hidden"
+      >
+        🗓️ Ganzer Spielplan
+      </Link>
+
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_1.2fr]">
+        <div className="min-w-0 space-y-6">
           {laufend.length > 0 && (
             <Block titel="Läuft gerade" akzent>
               {laufend.map((sp) => (
@@ -68,9 +76,9 @@ export function LiveAnsicht({ id }: { id: string }) {
             </Block>
           )}
         </div>
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {turnier.gruppen.length > 0 && (
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {turnier.gruppen.map((g) => (
                 <TabelleAnsicht key={g.id} turnier={turnier} gruppe={g} dunkel />
               ))}
@@ -113,14 +121,14 @@ function LiveSpiel({ turnier, spiel }: { turnier: Turnier; spiel: Spiel }) {
         <span>{turnier.einstellungen.felder[spiel.feld]}</span>
         <span>{info}</span>
       </div>
-      <div className="flex items-center gap-3 text-lg">
-        <span className={`flex-1 truncate text-right ${heim.fest ? "" : "italic text-slate-500"}`}>
+      <div className="flex items-center gap-2 sm:gap-3 sm:text-lg">
+        <span className={`min-w-0 flex-1 wrap-anywhere hyphens-auto sm:truncate text-right ${heim.fest ? "" : "italic text-slate-500"}`}>
           {heim.name}
         </span>
-        <span className="w-20 text-center text-2xl font-bold tabular-nums">
+        <span className="w-16 shrink-0 text-center text-2xl sm:w-20 font-bold tabular-nums">
           {hatErgebnis(spiel) ? `${spiel.toreHeim}:${spiel.toreGast}` : "–:–"}
         </span>
-        <span className={`flex-1 truncate ${gast.fest ? "" : "italic text-slate-500"}`}>{gast.name}</span>
+        <span className={`min-w-0 flex-1 wrap-anywhere hyphens-auto sm:truncate ${gast.fest ? "" : "italic text-slate-500"}`}>{gast.name}</span>
       </div>
     </div>
   );

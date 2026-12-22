@@ -7,7 +7,7 @@ import { speicher } from "@/lib/speicher";
 import { SPORTARTEN } from "@/lib/turnier/sportarten";
 import { datum } from "@/lib/format";
 
-/** A4-Blatt mit QR-Code zum Aufhängen. Der Code führt zur Turnierseite für Zuschauer. */
+/** A4-Blatt mit QR-Code zum Aufhängen. Der Code führt direkt in die Live-Ansicht. */
 export function AushangAnsicht({ id }: { id: string }) {
   const { turnier, status, fehler } = useTurnier(id);
 
@@ -16,7 +16,7 @@ export function AushangAnsicht({ id }: { id: string }) {
   if (!turnier) return <p className="text-slate-500">Dieses Turnier gibt es nicht (mehr).</p>;
 
   const regeln = SPORTARTEN[turnier.sportart];
-  const adresse = `${window.location.origin}/turnier/${turnier.id}`;
+  const adresse = `${window.location.origin}/turnier/${turnier.id}/live`;
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
