@@ -114,9 +114,37 @@ export function SpielerKarte({ turnier, teamId: id }: { turnier: Turnier; teamId
       )}
 
       {a.spiele.length > 0 ? (
-        <div className="overflow-x-auto">
+        <div>
           <div className="mb-1 text-sm font-medium">Turnierverlauf</div>
-          <table className="w-full text-sm tabular-nums">
+          {/* Handy: jedes Spiel als Zeile mit Statistik darunter */}
+          <ul className="divide-y divide-slate-100 text-sm sm:hidden">
+            {a.spiele.map((s) => {
+              const teile = [
+                s.stats?.average != null && `Ø ${zahl(s.stats.average)}`,
+                s.stats?.hundertachtzig ? `${s.stats.hundertachtzig}× 180` : null,
+                finishesVon(s.stats).length > 0 && `Finish ${finishesVon(s.stats).join(", ")}`,
+              ].filter(Boolean);
+              return (
+                <li key={s.spiel.id} className="py-2">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="min-w-0 truncate">
+                      <span className="text-slate-500">{s.runde} · </span>
+                      {teamName(turnier, s.gegnerId)}
+                    </span>
+                    <span
+                      className={`shrink-0 font-semibold tabular-nums ${s.gewonnen ? "text-emerald-700" : "text-red-600"}`}
+                    >
+                      {s.eigene}:{s.gegner} {s.einheit === "saetze" ? "Sätze" : "Legs"}
+                    </span>
+                  </div>
+                  {teile.length > 0 && (
+                    <div className="text-xs tabular-nums text-slate-500">{teile.join(" · ")}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <table className="hidden w-full whitespace-nowrap text-sm tabular-nums [&_td]:px-2 [&_th]:px-2 [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:last-child]:pr-0 sm:table">
             <thead className="text-xs text-slate-500">
               <tr className="border-b border-slate-200">
                 <th className="py-1.5 text-left">Runde</th>
