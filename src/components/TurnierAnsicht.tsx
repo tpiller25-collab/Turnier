@@ -75,8 +75,14 @@ export function TurnierAnsicht({ id }: { id: string }) {
             {f.gespielt} von {f.gesamt} Spielen gespielt
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <LinkKopieren />
+          <Link
+            href={`/turnier/${turnier.id}/aushang`}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold hover:bg-slate-50"
+          >
+            📱 QR-Code
+          </Link>
           <Link
             href={`/turnier/${turnier.id}/live`}
             target="_blank"
