@@ -9,7 +9,8 @@ import {
 } from "./generator";
 import { anzeigeName, loeseAuf, tabelle, turnierSieger } from "./auswertung";
 import { dartsRunden, modusFuer, pruefeErgebnis } from "./darts";
-import { bestenlisten, pruefeStats } from "./statistik";
+import { bestenlisten, finishesVon, leseFinishes, pruefeStats } from "./statistik";
+import { spielerAnalyse } from "./analyse";
 import type { Spiel, Turnier } from "./types";
 
 function eingabe(teams: number, teil: Partial<TurnierEingabe["einstellungen"]> = {}): TurnierEingabe {
@@ -319,5 +320,76 @@ describe("Darts-Statistik", () => {
       ["Carla", 121],
       ["Anna", 100],
     ]);
+  });
+});
+
+describe("Mehrere Finishes und Spieleranalyse", () => {
+  const turnier = () => {
+    const t = erstelleTurnier({
+      name: "Analyse",
+      sportart: "darts",
+      teamNamen: ["Anna", "Ben", "Carla", "Dennis"],
+      einstellungen: {
+        ...standardEinstellungen("darts"),
+        format: "gruppen_ko",
+        gruppenAnzahl: 1,
+        weiterProGruppe: 2,
+        spielUmPlatz3: false,
+        dartsModus: { Finale: { einheit: "saetze", zumSieg: 2 } },
+      },
+    });
+    const id = (n: string) => t.teams.find((x) => x.name === n)!.id;
+    const rang = ["Anna", "Ben", "Carla", "Dennis"];
+    for (const sp of t.spiele.filter((x) => x.phase === "gruppe")) {
+      const h = rang.indexOf(t.teams.find((x) => x.id === (sp.heim as { teamId: string }).teamId)!.name);
+      const g = rang.indexOf(t.teams.find((x) => x.id === (sp.gast as { teamId: string }).teamId)!.name);
+      sp.toreHeim = h < g ? 3 : 1;
+      sp.toreGast = h < g ? 1 : 3;
+    }
+    return { t, id };
+  };
+
+  it("liest Finishes aus Text", () => {
+    expect(leseFinishes("121, 104 100")).toEqual([121, 104, 100]);
+    expect(leseFinishes("")).toEqual([]);
+    expect(leseFinishes("12a")).toBeNull();
+    expect(pruefeStats({ finishes: [121, 169] })).toMatch(/169/);
+  });
+
+  it("nutzt alte Einträge mit nur highFinish weiter", () => {
+    expect(finishesVon({ highFinish: 99 })).toEqual([99]);
+    expect(finishesVon({ highFinish: 99, finishes: [121, 99] })).toEqual([121, 99]);
+    expect(finishesVon(undefined)).toEqual([]);
+  });
+
+  it("listet alle High Finishes einzeln", () => {
+    const { t, id } = turnier();
+    const sp = t.spiele.find((x) => x.phase === "gruppe")!;
+    sp.statsHeim = { finishes: [121, 104, 40], highFinish: 121 };
+    sp.statsGast = { highFinish: 100 };
+    const b = bestenlisten(t);
+    expect(b.highFinishes.map((f) => f.wert)).toEqual([121, 104, 100]);
+    expect(b.highFinishes.filter((f) => f.teamId === loeseAuf(t, sp.heim))).toHaveLength(2);
+    expect(id("Anna")).toBeTruthy();
+  });
+
+  it("wertet einen Spieler aus", () => {
+    const { t, id } = turnier();
+    const finale = t.spiele.find((x) => x.rundenName === "Finale")!;
+    expect(loeseAuf(t, finale.heim)).toBe(id("Anna"));
+    finale.toreHeim = 2;
+    finale.toreGast = 1;
+    finale.statsHeim = { average: 80, hundertachtzig: 2, finishes: [121, 32] };
+    const anna = spielerAnalyse(t, id("Anna"));
+    expect(anna.abschneiden).toMatch(/Turniersieger/);
+    expect(anna.siege).toBe(4);
+    expect(anna.legs).toEqual({ gewonnen: 9, verloren: 3 });
+    expect(anna.saetze).toEqual({ gewonnen: 2, verloren: 1 });
+    expect(anna.average?.schnitt).toBe(80);
+    expect(anna.finishes).toEqual([121, 32]);
+    expect(anna.highFinishes).toBe(1);
+    expect(anna.rang.average).toEqual({ platz: 1, von: 1 });
+    expect(spielerAnalyse(t, id("Ben")).abschneiden).toMatch(/Finalist/);
+    expect(spielerAnalyse(t, id("Dennis")).abschneiden).toMatch(/Gruppenphase ausgeschieden/);
   });
 });

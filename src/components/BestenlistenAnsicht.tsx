@@ -1,13 +1,19 @@
 import { teamName } from "@/lib/turnier/auswertung";
-import { bestenlisten, type StatistikZeile } from "@/lib/turnier/statistik";
+import { bestenlisten, HIGH_FINISH_AB } from "@/lib/turnier/statistik";
 import type { Turnier } from "@/lib/turnier/types";
+
+interface Eintrag {
+  key: string;
+  teamId: string;
+  wert: string;
+  info?: string;
+}
 
 interface Liste {
   titel: string;
   icon: string;
-  zeilen: StatistikZeile[];
-  wert: (z: StatistikZeile) => string;
-  info?: (z: StatistikZeile) => string;
+  zeilen: Eintrag[];
+  leer?: string;
 }
 
 /** Bestenlisten eines Darts-Turniers: Average, 180er, höchstes Finish. */
@@ -21,19 +27,33 @@ export function BestenlistenAnsicht({
   max?: number;
 }) {
   const b = bestenlisten(turnier);
+  const zahl = (n: number) => n.toLocaleString("de-DE");
   const listen: Liste[] = [
     {
       titel: "Bester Average",
       icon: "🎯",
-      zeilen: b.average,
-      wert: (z) => z.average!.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-      info: (z) =>
-        `${z.spieleMitAverage} ${z.spieleMitAverage === 1 ? "Spiel" : "Spiele"}, bestes ${z.besterAverage!.toLocaleString("de-DE")}`,
+      zeilen: b.average.map((z) => ({
+        key: z.teamId,
+        teamId: z.teamId,
+        wert: z.average!.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        info: `${z.spieleMitAverage} ${z.spieleMitAverage === 1 ? "Spiel" : "Spiele"}, bestes ${zahl(z.besterAverage!)}`,
+      })),
     },
-    { titel: "Meiste 180er", icon: "💯", zeilen: b.hundertachtzig, wert: (z) => String(z.hundertachtzig) },
-    { titel: "Höchstes Finish", icon: "✅", zeilen: b.highFinish, wert: (z) => String(z.highFinish) },
+    {
+      titel: "Meiste 180er",
+      icon: "💯",
+      zeilen: b.hundertachtzig.map((z) => ({ key: z.teamId, teamId: z.teamId, wert: String(z.hundertachtzig) })),
+    },
+    {
+      titel: `High Finishes (ab ${HIGH_FINISH_AB})`,
+      icon: "✅",
+      zeilen: b.highFinishes.map((f, i) => ({ key: `${f.teamId}-${i}`, teamId: f.teamId, wert: String(f.wert) })),
+      leer: b.highFinish.length
+        ? `Noch kein Finish ab ${HIGH_FINISH_AB}. Höchstes bisher: ${b.highFinish[0].highFinish}.`
+        : undefined,
+    },
   ];
-  const leer = listen.every((l) => l.zeilen.length === 0);
+  const leer = !b.average.length && !b.hundertachtzig.length && !b.highFinish.length;
 
   if (leer)
     return dunkel ? null : (
@@ -54,19 +74,19 @@ export function BestenlistenAnsicht({
             {l.icon} {l.titel}
           </h3>
           {l.zeilen.length === 0 ? (
-            <p className="text-sm text-slate-400">Noch nichts eingetragen.</p>
+            <p className="text-sm text-slate-400">{l.leer ?? "Noch nichts eingetragen."}</p>
           ) : (
             <ol className="space-y-1 text-sm">
               {l.zeilen.slice(0, max).map((z, i) => (
-                <li key={z.teamId} className="flex items-baseline gap-2">
+                <li key={z.key} className="flex items-baseline gap-2">
                   <span className={`w-5 tabular-nums ${i === 0 ? "font-bold text-amber-500" : "text-slate-400"}`}>
                     {i + 1}.
                   </span>
                   <span className="min-w-0 flex-1 truncate">
                     {teamName(turnier, z.teamId)}
-                    {l.info && !dunkel && <span className="ml-1 text-xs text-slate-400">({l.info(z)})</span>}
+                    {z.info && !dunkel && <span className="ml-1 text-xs text-slate-400">({z.info})</span>}
                   </span>
-                  <span className="font-semibold tabular-nums">{l.wert(z)}</span>
+                  <span className="font-semibold tabular-nums">{z.wert}</span>
                 </li>
               ))}
             </ol>

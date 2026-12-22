@@ -1,0 +1,145 @@
+"use client";
+
+import { useState } from "react";
+import { teamName } from "@/lib/turnier/auswertung";
+import { spielerAnalyse, type Platzierung } from "@/lib/turnier/analyse";
+import { finishesVon, HIGH_FINISH_AB } from "@/lib/turnier/statistik";
+import type { Turnier } from "@/lib/turnier/types";
+
+const zahl = (n: number, stellen = 0) =>
+  n.toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: 2 });
+
+/** Persönliche Turnier-Auswertung für einen ausgewählten Spieler. */
+export function SpielerAnalyseAnsicht({ turnier }: { turnier: Turnier }) {
+  const spieler = [...turnier.teams].sort((a, b) => a.name.localeCompare(b.name, "de"));
+  const [id, setId] = useState(spieler[0]?.id ?? "");
+  if (!id) return null;
+  const a = spielerAnalyse(turnier, id);
+  const name = teamName(turnier, id) ?? "";
+
+  const kacheln: { titel: string; wert: string; info?: string; rang?: Platzierung | null }[] = [
+    { titel: "Bilanz", wert: `${a.siege} : ${a.niederlagen}`, info: "Siege : Niederlagen" },
+    ...(a.legs.gewonnen + a.legs.verloren > 0
+      ? [{ titel: "Legs", wert: `${a.legs.gewonnen} : ${a.legs.verloren}`, info: differenz(a.legs) }]
+      : []),
+    ...(a.saetze.gewonnen + a.saetze.verloren > 0
+      ? [{ titel: "Sätze", wert: `${a.saetze.gewonnen} : ${a.saetze.verloren}`, info: differenz(a.saetze) }]
+      : []),
+    {
+      titel: "Average",
+      wert: a.average ? zahl(a.average.schnitt, 2) : "–",
+      info: a.average
+        ? `bestes ${zahl(a.average.bester)}, schwächstes ${zahl(a.average.schlechtester)}`
+        : "noch nicht eingetragen",
+      rang: a.rang.average,
+    },
+    { titel: "180er", wert: String(a.hundertachtzig), rang: a.rang.hundertachtzig },
+    {
+      titel: "Höchstes Finish",
+      wert: a.finishes[0] != null ? String(a.finishes[0]) : "–",
+      info: a.finishes.length
+        ? `${a.finishes.length} Finishes notiert, ${a.highFinishes} ab ${HIGH_FINISH_AB}`
+        : undefined,
+      rang: a.rang.highFinish,
+    },
+  ];
+
+  return (
+    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-semibold">Spieleranalyse</h2>
+        <select
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          value={id}
+          onChange={(e) => setId(e.target.value)}
+          aria-label="Spieler für die Analyse"
+        >
+          {spieler.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <div className="text-2xl font-bold">{name}</div>
+        <div className="text-slate-600">
+          {a.abschneiden}
+          {a.gruppe && ` · Gruppe ${a.gruppe.name}: Platz ${a.gruppe.platz} von ${a.gruppe.von}`}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {kacheln.map((k) => (
+          <div key={k.titel} className="rounded-lg bg-slate-50 p-3">
+            <div className="text-xs uppercase tracking-wide text-slate-500">{k.titel}</div>
+            <div className="text-2xl font-bold tabular-nums">{k.wert}</div>
+            {k.info && <div className="text-xs text-slate-500">{k.info}</div>}
+            {k.rang && (
+              <div className={`mt-1 text-xs font-semibold ${k.rang.platz === 1 ? "text-amber-600" : "text-emerald-700"}`}>
+                {k.rang.platz === 1 ? "🏅 " : ""}Platz {k.rang.platz} von {k.rang.von} im Turnier
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {a.finishes.length > 0 && (
+        <div>
+          <div className="mb-1 text-sm font-medium">Alle Finishes</div>
+          <div className="flex flex-wrap gap-1.5">
+            {a.finishes.map((f, i) => (
+              <span
+                key={i}
+                className={`rounded-full px-2.5 py-0.5 text-sm tabular-nums ${
+                  f >= HIGH_FINISH_AB ? "bg-emerald-100 font-semibold text-emerald-800" : "bg-slate-100 text-slate-700"
+                }`}
+              >
+                {f}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {a.spiele.length > 0 ? (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm tabular-nums">
+            <thead className="text-xs text-slate-500">
+              <tr className="border-b border-slate-200">
+                <th className="py-1.5 text-left">Runde</th>
+                <th className="text-left">Gegner</th>
+                <th className="text-center">Ergebnis</th>
+                <th className="text-right">Avg</th>
+                <th className="text-right">180er</th>
+                <th className="pr-1 text-right">Finishes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {a.spiele.map((s) => (
+                <tr key={s.spiel.id} className="border-b border-slate-100">
+                  <td className="py-1.5 text-slate-500">{s.runde}</td>
+                  <td>{teamName(turnier, s.gegnerId)}</td>
+                  <td className={`text-center font-semibold ${s.gewonnen ? "text-emerald-700" : "text-red-600"}`}>
+                    {s.eigene}:{s.gegner} {s.einheit === "saetze" ? "Sätze" : "Legs"}
+                  </td>
+                  <td className="text-right">{s.stats?.average != null ? zahl(s.stats.average) : "–"}</td>
+                  <td className="text-right">{s.stats?.hundertachtzig ?? "–"}</td>
+                  <td className="pr-1 text-right">{finishesVon(s.stats).join(", ") || "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="text-sm text-slate-500">{name} hat noch kein Spiel mit Ergebnis.</p>
+      )}
+    </section>
+  );
+}
+
+function differenz(x: { gewonnen: number; verloren: number }): string {
+  const d = x.gewonnen - x.verloren;
+  return `Differenz ${d > 0 ? "+" : ""}${d}`;
+}
