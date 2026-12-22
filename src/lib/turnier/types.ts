@@ -49,8 +49,10 @@ export interface DartsStats {
   average?: number | null;
   /** Anzahl 180er. */
   hundertachtzig?: number | null;
-  /** Höchstes Finish (Checkout) im Spiel. */
+  /** Höchstes Finish (Checkout) im Spiel. Bei neuen Einträgen das Maximum von finishes. */
   highFinish?: number | null;
+  /** Alle notierten Finishes im Spiel, z. B. [121, 104, 100]. */
+  finishes?: number[];
 }
 
 export interface Einstellungen {

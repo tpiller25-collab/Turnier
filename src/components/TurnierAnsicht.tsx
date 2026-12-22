@@ -9,6 +9,7 @@ import { SPORTARTEN } from "@/lib/turnier/sportarten";
 import { dartsRunden, modusFuer } from "@/lib/turnier/darts";
 import { DartsModusEditor } from "./DartsModusEditor";
 import { BestenlistenAnsicht } from "./BestenlistenAnsicht";
+import { SpielerAnalyseAnsicht } from "./SpielerAnalyseAnsicht";
 import { fortschritt, loeseAuf } from "@/lib/turnier/auswertung";
 import { erstelleSpielplan } from "@/lib/turnier/generator";
 import type { Spiel, Turnier } from "@/lib/turnier/types";
@@ -129,7 +130,12 @@ export function TurnierAnsicht({ id }: { id: string }) {
         </div>
       )}
       {reiter === "ko" && <KoBaum turnier={turnier} />}
-      {reiter === "statistik" && <BestenlistenAnsicht turnier={turnier} />}
+      {reiter === "statistik" && (
+        <div className="space-y-6">
+          <BestenlistenAnsicht turnier={turnier} />
+          <SpielerAnalyseAnsicht turnier={turnier} />
+        </div>
+      )}
       {reiter === "einstellungen" && darfBearbeiten && (
         <EinstellungenAnsicht turnier={turnier} aendern={aendern} />
       )}

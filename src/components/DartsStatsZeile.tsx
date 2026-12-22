@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { hatStats, pruefeStats } from "@/lib/turnier/statistik";
+import { finishesVon, hatStats, leseFinishes, pruefeStats } from "@/lib/turnier/statistik";
 import type { DartsStats, Spiel } from "@/lib/turnier/types";
 
 interface Props {
@@ -12,12 +12,12 @@ interface Props {
   speichern: (e: { statsHeim: DartsStats; statsGast: DartsStats }) => void;
 }
 
-type Text = { average: string; hundertachtzig: string; highFinish: string };
+type Text = { average: string; hundertachtzig: string; finishes: string };
 
 const alsText = (s?: DartsStats): Text => ({
   average: s?.average != null ? String(s.average).replace(".", ",") : "",
   hundertachtzig: s?.hundertachtzig?.toString() ?? "",
-  highFinish: s?.highFinish?.toString() ?? "",
+  finishes: finishesVon(s).join(", "),
 });
 
 function alsZahl(s: string): number | null | "fehler" {
@@ -30,13 +30,15 @@ function alsZahl(s: string): number | null | "fehler" {
 function alsStats(x: Text): DartsStats | string {
   const average = alsZahl(x.average);
   const hundertachtzig = alsZahl(x.hundertachtzig);
-  const highFinish = alsZahl(x.highFinish);
-  if (average === "fehler" || hundertachtzig === "fehler" || highFinish === "fehler")
-    return "Bitte nur Zahlen eintragen.";
+  const finishes = leseFinishes(x.finishes);
+  if (average === "fehler" || hundertachtzig === "fehler" || finishes === null)
+    return "Bitte nur Zahlen eintragen, mehrere Finishes mit Komma trennen.";
+  finishes.sort((a, b) => b - a);
   const s: DartsStats = {
     average: average === null ? null : Math.round(average * 100) / 100,
     hundertachtzig,
-    highFinish,
+    finishes,
+    highFinish: finishes[0] ?? null,
   };
   return pruefeStats(s) ?? s;
 }
@@ -100,15 +102,17 @@ function Innen({
     );
   }
 
-  const feld = (wert: Text, setzen: (t: Text) => void, k: keyof Text, label: string, name: string, breit = false) => (
+  const feld = (wert: Text, setzen: (t: Text) => void, k: keyof Text, label: string, name: string, breite = "w-11") => (
     <label className="flex flex-col items-center gap-0.5">
       <span className="text-[10px] uppercase tracking-wide text-slate-400">{label}</span>
       <input
-        inputMode={k === "average" ? "decimal" : "numeric"}
+        inputMode={k === "hundertachtzig" ? "numeric" : "decimal"}
         aria-label={`${label} ${name}`}
-        className={`${breit ? "w-16" : "w-11"} h-7 rounded-md border border-slate-300 bg-white text-center text-xs tabular-nums focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200`}
+        className={`${breite} h-7 rounded-md border border-slate-300 bg-white text-center text-xs tabular-nums focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200`}
         value={wert[k]}
-        onChange={(ev) => setzen({ ...wert, [k]: ev.target.value.replace(/[^0-9.,]/g, "") })}
+        onChange={(ev) =>
+          setzen({ ...wert, [k]: ev.target.value.replace(k === "finishes" ? /[^0-9., ]/g : /[^0-9.,]/g, "") })
+        }
         onBlur={uebernehmen}
         onKeyDown={(ev) => ev.key === "Enter" && (ev.target as HTMLInputElement).blur()}
       />
@@ -119,19 +123,20 @@ function Innen({
     <div className="flex flex-col items-center gap-1">
       <span className="max-w-full truncate text-xs font-medium text-slate-600">{name}</span>
       <div className="flex gap-1">
-        {feld(wert, setzen, "average", "Avg", name, true)}
+        {feld(wert, setzen, "average", "Avg", name, "w-14")}
         {feld(wert, setzen, "hundertachtzig", "180er", name)}
-        {feld(wert, setzen, "highFinish", "Finish", name)}
+        {feld(wert, setzen, "finishes", "Finishes", name, "w-28")}
       </div>
     </div>
   );
 
   return (
     <div className="mt-2 rounded-md bg-slate-50 p-2">
-      <div className="grid grid-cols-2 gap-2">
+      <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
         {spalte(heim, setHeim, heimName)}
         {spalte(gast, setGast, gastName)}
       </div>
+      <p className="mt-1 text-center text-[10px] text-slate-400">Mehrere Finishes mit Komma trennen, z. B. 121, 104, 100</p>
       {meldung && <p className="mt-1 text-center text-xs text-red-600">{meldung}</p>}
       <div className="mt-1 text-center">
         <button type="button" onClick={() => uebernehmen() && setOffen(false)} className="text-xs text-slate-500 hover:underline">
@@ -147,7 +152,7 @@ function Kurz({ s }: { s?: DartsStats }) {
   const teile = [
     s!.average != null && `Ø ${s!.average.toLocaleString("de-DE")}`,
     s!.hundertachtzig ? `${s!.hundertachtzig}× 180` : null,
-    s!.highFinish != null && `HF ${s!.highFinish}`,
+    finishesVon(s).length > 0 && `Finish ${finishesVon(s).join(", ")}`,
   ].filter(Boolean);
   return <span className="tabular-nums">{teile.join(" · ")}</span>;
 }
