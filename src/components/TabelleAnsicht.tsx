@@ -1,7 +1,10 @@
+"use client";
+
 import { gruppeAbgeschlossen, tabelle, teamName } from "@/lib/turnier/auswertung";
 import { SPORTARTEN } from "@/lib/turnier/sportarten";
 import { einheitName, modusFuer } from "@/lib/turnier/darts";
 import type { Gruppe, Turnier } from "@/lib/turnier/types";
+import { SpielerName, useSpielerDialog } from "./SpielerDialog";
 
 export function TabelleAnsicht({
   turnier,
@@ -18,6 +21,9 @@ export function TabelleAnsicht({
   const einheit = modus ? einheitName({ ...modus, zumSieg: 2 }) : regeln.einheit;
   const weiter = turnier.einstellungen.format === "gruppen_ko" ? turnier.einstellungen.weiterProGruppe : 0;
   const fertig = gruppeAbgeschlossen(turnier, gruppe.id);
+  // Spielerkarte gibt es bei Darts (Einzelspieler mit Statistik)
+  const klickbar = turnier.sportart === "darts";
+  const { zeigen, dialog } = useSpielerDialog(turnier);
 
   return (
     <div
@@ -59,7 +65,15 @@ export function TabelleAnsicht({
             >
               <td className="py-1.5 pl-3 pr-1">{i + 1}.</td>
               <td className="w-full max-w-0 truncate py-1.5 pr-1 font-medium">
-                {teamName(turnier, z.teamId)}
+                {klickbar ? (
+                  <SpielerName
+                    name={teamName(turnier, z.teamId) ?? ""}
+                    zeigen={() => zeigen(z.teamId)}
+                    dunkel={dunkel}
+                  />
+                ) : (
+                  teamName(turnier, z.teamId)
+                )}
               </td>
               <td className="px-1 text-center">{z.spiele}</td>
               <td className="hidden px-1 text-center sm:table-cell">{z.siege}</td>
@@ -76,6 +90,7 @@ export function TabelleAnsicht({
           ))}
         </tbody>
       </table>
+      {dialog}
     </div>
   );
 }

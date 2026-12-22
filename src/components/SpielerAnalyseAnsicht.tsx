@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { teamName } from "@/lib/turnier/auswertung";
+import { uhrzeit } from "@/lib/format";
 import { spielerAnalyse, type Platzierung } from "@/lib/turnier/analyse";
 import { finishesVon, HIGH_FINISH_AB } from "@/lib/turnier/statistik";
 import type { Turnier } from "@/lib/turnier/types";
@@ -14,6 +15,31 @@ export function SpielerAnalyseAnsicht({ turnier }: { turnier: Turnier }) {
   const spieler = [...turnier.teams].sort((a, b) => a.name.localeCompare(b.name, "de"));
   const [id, setId] = useState(spieler[0]?.id ?? "");
   if (!id) return null;
+
+  return (
+    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-semibold">Spieleranalyse</h2>
+        <select
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          value={id}
+          onChange={(e) => setId(e.target.value)}
+          aria-label="Spieler für die Analyse"
+        >
+          {spieler.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <SpielerKarte turnier={turnier} teamId={id} />
+    </section>
+  );
+}
+
+/** Turnierverlauf und Statistiken eines Spielers. */
+export function SpielerKarte({ turnier, teamId: id }: { turnier: Turnier; teamId: string }) {
   const a = spielerAnalyse(turnier, id);
   const name = teamName(turnier, id) ?? "";
 
@@ -45,23 +71,7 @@ export function SpielerAnalyseAnsicht({ turnier }: { turnier: Turnier }) {
   ];
 
   return (
-    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold">Spieleranalyse</h2>
-        <select
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-          value={id}
-          onChange={(e) => setId(e.target.value)}
-          aria-label="Spieler für die Analyse"
-        >
-          {spieler.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-      </div>
-
+    <div className="space-y-4">
       <div>
         <div className="text-2xl font-bold">{name}</div>
         <div className="text-slate-600">
@@ -105,6 +115,7 @@ export function SpielerAnalyseAnsicht({ turnier }: { turnier: Turnier }) {
 
       {a.spiele.length > 0 ? (
         <div className="overflow-x-auto">
+          <div className="mb-1 text-sm font-medium">Turnierverlauf</div>
           <table className="w-full text-sm tabular-nums">
             <thead className="text-xs text-slate-500">
               <tr className="border-b border-slate-200">
@@ -135,7 +146,23 @@ export function SpielerAnalyseAnsicht({ turnier }: { turnier: Turnier }) {
       ) : (
         <p className="text-sm text-slate-500">{name} hat noch kein Spiel mit Ergebnis.</p>
       )}
-    </section>
+
+      {a.kommende.length > 0 && (
+        <div>
+          <div className="mb-1 text-sm font-medium">Nächste Spiele</div>
+          <ul className="space-y-1 text-sm">
+            {a.kommende.map((k) => (
+              <li key={k.spiel.id} className="flex flex-wrap gap-x-2 rounded-md bg-slate-50 px-3 py-1.5">
+                <span className="font-semibold tabular-nums">{uhrzeit(k.spiel.beginn)} Uhr</span>
+                <span className="text-slate-500">{turnier.einstellungen.felder[k.spiel.feld]}</span>
+                <span className="text-slate-500">· {k.runde}</span>
+                <span className={k.gegnerFest ? "" : "italic text-slate-400"}>gegen {k.gegner}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -1,6 +1,9 @@
+"use client";
+
 import { teamName } from "@/lib/turnier/auswertung";
 import { bestenlisten, HIGH_FINISH_AB } from "@/lib/turnier/statistik";
 import type { Turnier } from "@/lib/turnier/types";
+import { SpielerName, useSpielerDialog } from "./SpielerDialog";
 
 interface Eintrag {
   key: string;
@@ -27,6 +30,7 @@ export function BestenlistenAnsicht({
   max?: number;
 }) {
   const b = bestenlisten(turnier);
+  const { zeigen, dialog } = useSpielerDialog(turnier);
   const zahl = (n: number) => n.toLocaleString("de-DE");
   const listen: Liste[] = [
     {
@@ -83,7 +87,11 @@ export function BestenlistenAnsicht({
                     {i + 1}.
                   </span>
                   <span className="min-w-0 flex-1 truncate">
-                    {teamName(turnier, z.teamId)}
+                    <SpielerName
+                      name={teamName(turnier, z.teamId) ?? ""}
+                      zeigen={() => zeigen(z.teamId)}
+                      dunkel={dunkel}
+                    />
                     {z.info && !dunkel && <span className="ml-1 text-xs text-slate-400">({z.info})</span>}
                   </span>
                   <span className="font-semibold tabular-nums">{z.wert}</span>
@@ -93,6 +101,7 @@ export function BestenlistenAnsicht({
           )}
         </section>
       ))}
+      {dialog}
     </div>
   );
 }

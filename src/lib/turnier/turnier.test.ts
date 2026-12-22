@@ -377,6 +377,8 @@ describe("Mehrere Finishes und Spieleranalyse", () => {
     const { t, id } = turnier();
     const finale = t.spiele.find((x) => x.rundenName === "Finale")!;
     expect(loeseAuf(t, finale.heim)).toBe(id("Anna"));
+    const vorher = spielerAnalyse(t, id("Anna"));
+    expect(vorher.kommende.map((k) => [k.runde, k.gegner])).toEqual([["Finale", "Ben"]]);
     finale.toreHeim = 2;
     finale.toreGast = 1;
     finale.statsHeim = { average: 80, hundertachtzig: 2, finishes: [121, 32] };

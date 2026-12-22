@@ -1,4 +1,12 @@
-import { gruppeAbgeschlossen, hatErgebnis, loeseAuf, siegerSeite, tabelle, turnierSieger } from "./auswertung";
+import {
+  anzeigeName,
+  gruppeAbgeschlossen,
+  hatErgebnis,
+  loeseAuf,
+  siegerSeite,
+  tabelle,
+  turnierSieger,
+} from "./auswertung";
 import { modusFuerSpiel, rundenSchluessel, rundenTitel } from "./darts";
 import { bestenlisten, finishesVon, HIGH_FINISH_AB } from "./statistik";
 import type { DartsStats, Spiel, Turnier } from "./types";
@@ -14,6 +22,14 @@ export interface AnalyseSpiel {
   stats?: DartsStats;
 }
 
+export interface KommendesSpiel {
+  spiel: Spiel;
+  runde: string;
+  /** Gegner oder Platzhalter wie "Sieger Halbfinale 1". */
+  gegner: string;
+  gegnerFest: boolean;
+}
+
 export interface Platzierung {
   platz: number;
   von: number;
@@ -25,6 +41,8 @@ export interface SpielerAnalyse {
   abschneiden: string;
   gruppe: { name: string; platz: number; von: number } | null;
   spiele: AnalyseSpiel[];
+  /** Noch offene Spiele, in denen der Spieler schon feststeht. */
+  kommende: KommendesSpiel[];
   siege: number;
   niederlagen: number;
   legs: { gewonnen: number; verloren: number };
@@ -53,7 +71,7 @@ export function spielerAnalyse(t: Turnier, teamId: string): SpielerAnalyse {
     const seite = siegerSeite(sp);
     spiele.push({
       spiel: sp,
-      runde: sp.phase === "gruppe" ? `Gruppe ${t.gruppen.find((g) => g.id === sp.gruppeId)?.name ?? ""}` : rundenTitel(rundenSchluessel(sp)),
+      runde: rundenText(t, sp),
       gegnerId: (istHeim ? gastId : heimId)!,
       eigene: istHeim ? sp.toreHeim! : sp.toreGast!,
       gegner: istHeim ? sp.toreGast! : sp.toreHeim!,
@@ -63,6 +81,16 @@ export function spielerAnalyse(t: Turnier, teamId: string): SpielerAnalyse {
     });
   }
   spiele.sort((a, b) => a.spiel.beginn.localeCompare(b.spiel.beginn));
+
+  const kommende: KommendesSpiel[] = [];
+  for (const sp of t.spiele) {
+    if (hatErgebnis(sp)) continue;
+    const istHeim = loeseAuf(t, sp.heim) === teamId;
+    if (!istHeim && loeseAuf(t, sp.gast) !== teamId) continue;
+    const g = anzeigeName(t, istHeim ? sp.gast : sp.heim);
+    kommende.push({ spiel: sp, runde: rundenText(t, sp), gegner: g.name, gegnerFest: g.fest });
+  }
+  kommende.sort((a, b) => a.spiel.beginn.localeCompare(b.spiel.beginn));
 
   const summe = (e: "legs" | "saetze", k: "eigene" | "gegner") =>
     spiele.filter((s) => s.einheit === e).reduce((n, s) => n + s[k], 0);
@@ -83,6 +111,7 @@ export function spielerAnalyse(t: Turnier, teamId: string): SpielerAnalyse {
     abschneiden: abschneiden(t, teamId, spiele, gruppe, g ? gruppeAbgeschlossen(t, g.id) : false),
     gruppe,
     spiele,
+    kommende,
     siege: spiele.filter((s) => s.gewonnen).length,
     niederlagen: spiele.filter((s) => !s.gewonnen).length,
     legs: { gewonnen: summe("legs", "eigene"), verloren: summe("legs", "gegner") },
@@ -104,6 +133,12 @@ export function spielerAnalyse(t: Turnier, teamId: string): SpielerAnalyse {
       highFinish: rang(listen.highFinish, teamId),
     },
   };
+}
+
+function rundenText(t: Turnier, sp: Spiel): string {
+  return sp.phase === "gruppe"
+    ? `Gruppe ${t.gruppen.find((g) => g.id === sp.gruppeId)?.name ?? ""}`
+    : rundenTitel(rundenSchluessel(sp));
 }
 
 function abschneiden(
