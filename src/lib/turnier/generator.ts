@@ -1,4 +1,4 @@
-import { loseRundeAus, maxSchweizerRunden } from "./schweizer";
+import { maxSchweizerRunden } from "./schweizer";
 import { SPORTARTEN } from "./sportarten";
 import type {
   Einstellungen,
@@ -109,7 +109,7 @@ export function erstelleSpielplan(t: Turnier): Spiel[] {
   const gruppenSpiele: Spiel[] = [];
   const schweizer = s.format === "schweizer";
   if (schweizer) {
-    // Alle Runden mit Uhrzeit vorbereiten, die Paarungen kommen Runde für Runde per Auslosung
+    // Alle Runden mit Uhrzeit vorbereiten, die Paarungen (auch der ersten) kommen per Auslosung
     for (let runde = 1; runde <= (s.schweizerRunden ?? 1); runde++) {
       for (let i = 0; i < Math.floor(t.teams.length / 2); i++) {
         const offen: Quelle = { typ: "auslosung", runde };
@@ -172,7 +172,6 @@ export function erstelleSpielplan(t: Turnier): Spiel[] {
     spiel.beginn = new Date(start + slotNr * takt).toISOString();
     delete (spiel as SpielMitSlot)._slot;
   }
-  if (schweizer) return loseRundeAus({ ...t, spiele: alle }, 1).spiele;
   return alle;
 }
 

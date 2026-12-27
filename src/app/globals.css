@@ -76,3 +76,110 @@ html {
     animation: none;
   }
 }
+
+/* Auslosungsshow: ruhige, federnde Bewegungen wie in einer Keynote */
+.show {
+  --show-kurve: cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: -apple-system, BlinkMacSystemFont, var(--font-show), "Helvetica Neue", sans-serif;
+  animation: show-ein 0.6s ease both;
+}
+.show-scheibe {
+  animation: show-scheibe 1.4s var(--show-kurve) both;
+}
+.show-text {
+  animation: show-schaerfen 1.1s var(--show-kurve) 0.25s both;
+}
+.show-name {
+  animation: show-einrasten 0.7s var(--show-kurve) both;
+}
+.show-links {
+  animation: show-links 1.1s var(--show-kurve) 0.1s both;
+}
+.show-rechts {
+  animation: show-rechts 1.1s var(--show-kurve) 0.35s both;
+}
+.show-gegen {
+  animation: show-schaerfen 0.9s var(--show-kurve) 0.25s both;
+}
+.show-ort {
+  animation: show-schaerfen 0.9s var(--show-kurve) 0.8s both;
+}
+.show-karte {
+  animation: show-schaerfen 0.9s var(--show-kurve) both;
+}
+.show-dart {
+  transform-origin: 0 50%;
+  animation: show-dart 0.26s cubic-bezier(0.3, 0, 0.7, 1) both;
+}
+.show-steckt {
+  transform-origin: 0 50%;
+  animation: show-nachfedern 0.5s ease-out;
+}
+
+@keyframes show-ein {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes show-scheibe {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+    filter: blur(20px);
+  }
+}
+@keyframes show-schaerfen {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em) scale(0.98);
+    filter: blur(12px);
+  }
+}
+@keyframes show-einrasten {
+  from {
+    transform: scale(1.12);
+    color: #eab94d;
+  }
+}
+@keyframes show-links {
+  from {
+    opacity: 0;
+    transform: translateX(-12vw);
+    filter: blur(24px);
+  }
+}
+@keyframes show-rechts {
+  from {
+    opacity: 0;
+    transform: translateX(12vw);
+    filter: blur(24px);
+  }
+}
+@keyframes show-dart {
+  from {
+    opacity: 0;
+    transform: translate(75vw, 14vh) scale(2.4) rotate(9deg);
+  }
+  25% {
+    opacity: 1;
+  }
+}
+@keyframes show-nachfedern {
+  15% {
+    transform: rotate(4deg);
+  }
+  40% {
+    transform: rotate(-2.5deg);
+  }
+  70% {
+    transform: rotate(1deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .show,
+  .show * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

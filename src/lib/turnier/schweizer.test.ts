@@ -38,10 +38,8 @@ function spieleRunde(t: Turnier, runde: number, z: () => number) {
 
 function spieleSchweizer(t: Turnier, z: () => number) {
   for (let r = 1; r <= t.einstellungen.schweizerRunden!; r++) {
-    if (r > 1) {
-      expect(schweizerStand(t)!.auslosbar).toBe(r);
-      loseRundeAus(t, r);
-    }
+    expect(schweizerStand(t)!.auslosbar).toBe(r);
+    loseRundeAus(t, r);
     spieleRunde(t, r, z);
   }
 }
@@ -61,6 +59,8 @@ describe("Schweizer System", () => {
       const zeiten = (x: number) => t.spiele.filter((s) => s.phase === "gruppe" && s.runde === x).map((s) => s.beginn);
       expect(zeiten(r).sort()[0] > zeiten(r - 1).sort().at(-1)!).toBe(true);
     }
+    expect(schweizerStand(t)).toMatchObject({ runde: 0, runden: 4, offen: 0, auslosbar: 1 });
+    loseRundeAus(t, 1);
     expect(schweizerStand(t)).toMatchObject({ runde: 1, runden: 4, offen: 6, auslosbar: null, veraltet: null });
   });
 
@@ -85,6 +85,7 @@ describe("Schweizer System", () => {
 
   it("lässt in Runde 2 Sieger gegen Sieger spielen", () => {
     const t = erstelleTurnier(eingabe(8, 3, 4));
+    loseRundeAus(t, 1);
     spieleRunde(t, 1, zufall(3));
     const punkte = new Map(tabelle(t, t.gruppen[0].id).map((z) => [z.teamId, z.punkte]));
     loseRundeAus(t, 2);
@@ -94,6 +95,7 @@ describe("Schweizer System", () => {
 
   it("zählt das Freilos als Sieg ohne Legs", () => {
     const t = erstelleTurnier(eingabe(13));
+    loseRundeAus(t, 1);
     const frei = freilosIn(t, t.gruppen[0], 1)!;
     const zeile = tabelle(t, t.gruppen[0].id).find((z) => z.teamId === frei)!;
     expect(zeile).toMatchObject({ spiele: 1, siege: 1, punkte: 2, differenz: 0 });
@@ -130,6 +132,7 @@ describe("Schweizer System", () => {
 
   it("bietet nach einer Korrektur das Neuauslosen an, solange die Runde nicht läuft", () => {
     const t = erstelleTurnier(eingabe(13));
+    loseRundeAus(t, 1);
     spieleRunde(t, 1, zufall(1));
     loseRundeAus(t, 2);
     expect(schweizerStand(t)!.veraltet).toBeNull();

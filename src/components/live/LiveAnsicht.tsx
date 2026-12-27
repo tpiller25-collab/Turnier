@@ -9,6 +9,7 @@ import type { Turnier } from "@/lib/turnier/types";
 import { uhrzeit } from "@/lib/format";
 import { startPunkteText } from "@/lib/turnier/darts";
 import { schweizerStand } from "@/lib/turnier/schweizer";
+import { AuslosungsShow } from "../show/AuslosungsShow";
 import { BestenlistenAnsicht } from "../BestenlistenAnsicht";
 import { TabelleAnsicht } from "../TabelleAnsicht";
 import { Paarung } from "./Baum";
@@ -32,7 +33,10 @@ export function LiveAnsicht({ id }: { id: string }) {
       className={`${barlow.variable} fixed inset-0 z-50 overflow-auto bg-halle font-anzeige font-medium text-sisal`}
     >
       {turnier ? (
-        <Inhalt turnier={turnier} jetzt={jetzt} />
+        <>
+          <Inhalt turnier={turnier} jetzt={jetzt} />
+          <AuslosungsShow turnier={turnier} />
+        </>
       ) : (
         <p className="p-8 text-xl text-sisal-matt">{status === "laedt" ? "Lädt …" : "Turnier nicht gefunden."}</p>
       )}
@@ -120,7 +124,9 @@ function Kopf({ turnier, jetzt }: { turnier: Turnier; jetzt: number }) {
   const f = fortschritt(turnier);
   const phase = turnierSieger(turnier)
     ? "Turnier beendet"
-    : schweizer && (schweizer.offen > 0 || schweizer.auslosbar)
+    : schweizer?.runde === 0
+      ? "Auslosung folgt"
+      : schweizer && (schweizer.offen > 0 || schweizer.auslosbar)
       ? `Runde ${schweizer.runde} von ${schweizer.runden}`
       : null;
   const zeile = [
