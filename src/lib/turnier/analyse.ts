@@ -1,13 +1,17 @@
 import {
+  anzahlWeiter,
   anzeigeName,
+  freilosIn,
   gruppeAbgeschlossen,
+  gruppenTitel,
   hatErgebnis,
   loeseAuf,
   siegerSeite,
+  spielTitel,
   tabelle,
   turnierSieger,
 } from "./auswertung";
-import { modusFuerSpiel, rundenSchluessel, rundenTitel } from "./darts";
+import { modusFuerSpiel } from "./darts";
 import { bestenlisten, finishesVon, HIGH_FINISH_AB } from "./statistik";
 import type { DartsStats, Spiel, Turnier } from "./types";
 
@@ -39,7 +43,10 @@ export interface SpielerAnalyse {
   teamId: string;
   /** Kurzfazit, z. B. "Turniersieger" oder "Aus im Viertelfinale". */
   abschneiden: string;
-  gruppe: { name: string; platz: number; von: number } | null;
+  /** Schweizer System: Runden, in denen der Spieler ein Freilos hatte. */
+  freilose: number[];
+  /** titel: "Gruppe A" oder "Tabelle". */
+  gruppe: { titel: string; platz: number; von: number } | null;
   spiele: AnalyseSpiel[];
   /** Noch offene Spiele, in denen der Spieler schon feststeht. */
   kommende: KommendesSpiel[];
@@ -71,7 +78,7 @@ export function spielerAnalyse(t: Turnier, teamId: string): SpielerAnalyse {
     const seite = siegerSeite(sp);
     spiele.push({
       spiel: sp,
-      runde: rundenText(t, sp),
+      runde: spielTitel(t, sp),
       gegnerId: (istHeim ? gastId : heimId)!,
       eigene: istHeim ? sp.toreHeim! : sp.toreGast!,
       gegner: istHeim ? sp.toreGast! : sp.toreHeim!,
@@ -88,7 +95,7 @@ export function spielerAnalyse(t: Turnier, teamId: string): SpielerAnalyse {
     const istHeim = loeseAuf(t, sp.heim) === teamId;
     if (!istHeim && loeseAuf(t, sp.gast) !== teamId) continue;
     const g = anzeigeName(t, istHeim ? sp.gast : sp.heim);
-    kommende.push({ spiel: sp, runde: rundenText(t, sp), gegner: g.name, gegnerFest: g.fest });
+    kommende.push({ spiel: sp, runde: spielTitel(t, sp), gegner: g.name, gegnerFest: g.fest });
   }
   kommende.sort((a, b) => a.spiel.beginn.localeCompare(b.spiel.beginn));
 
@@ -103,7 +110,7 @@ export function spielerAnalyse(t: Turnier, teamId: string): SpielerAnalyse {
   const g = t.gruppen.find((x) => x.teamIds.includes(teamId));
   if (g) {
     const tab = tabelle(t, g.id);
-    gruppe = { name: g.name, platz: tab.findIndex((z) => z.teamId === teamId) + 1, von: tab.length };
+    gruppe = { titel: gruppenTitel(t, g.id), platz: tab.findIndex((z) => z.teamId === teamId) + 1, von: tab.length };
   }
 
   return {
@@ -112,6 +119,11 @@ export function spielerAnalyse(t: Turnier, teamId: string): SpielerAnalyse {
     gruppe,
     spiele,
     kommende,
+    freilose: g
+      ? [...new Set(t.spiele.filter((sp) => sp.gruppeId === g.id).map((sp) => sp.runde))].filter(
+          (r) => freilosIn(t, g, r) === teamId,
+        )
+      : [],
     siege: spiele.filter((s) => s.gewonnen).length,
     niederlagen: spiele.filter((s) => !s.gewonnen).length,
     legs: { gewonnen: summe("legs", "eigene"), verloren: summe("legs", "gegner") },
@@ -135,12 +147,6 @@ export function spielerAnalyse(t: Turnier, teamId: string): SpielerAnalyse {
   };
 }
 
-function rundenText(t: Turnier, sp: Spiel): string {
-  return sp.phase === "gruppe"
-    ? `Gruppe ${t.gruppen.find((g) => g.id === sp.gruppeId)?.name ?? ""}`
-    : rundenTitel(rundenSchluessel(sp));
-}
-
 function abschneiden(
   t: Turnier,
   id: string,
@@ -159,11 +165,13 @@ function abschneiden(
     return "Noch im Turnier, weiter in der K.-o.-Runde";
   }
   if (gruppe) {
-    const weiter = t.einstellungen.format === "gruppen_ko" ? t.einstellungen.weiterProGruppe : null;
+    const weiter = anzahlWeiter(t) || null;
     if (gruppeFertig && weiter !== null && gruppe.platz > weiter)
-      return `In der Gruppenphase ausgeschieden (Platz ${gruppe.platz})`;
-    if (gruppeFertig && t.einstellungen.format === "gruppen") return `Platz ${gruppe.platz} in Gruppe ${gruppe.name}`;
-    if (gruppeFertig && weiter !== null) return `Gruppe ${gruppe.name} als ${gruppe.platz}. überstanden`;
+      return t.einstellungen.format === "schweizer"
+        ? `Nach den Schweizer Runden ausgeschieden (Platz ${gruppe.platz})`
+        : `In der Gruppenphase ausgeschieden (Platz ${gruppe.platz})`;
+    if (gruppeFertig && weiter === null) return `Platz ${gruppe.platz} (${gruppe.titel})`;
+    if (gruppeFertig && weiter !== null) return `Als ${gruppe.platz}. weiter in der K.-o.-Runde (${gruppe.titel})`;
   }
   return spiele.length ? "Turnier läuft noch" : "Noch kein Spiel gespielt";
 }

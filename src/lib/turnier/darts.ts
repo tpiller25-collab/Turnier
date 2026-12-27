@@ -1,5 +1,5 @@
 import { SPORTARTEN } from "./sportarten";
-import type { DartsModus, Spiel, StartPunkte, Turnier } from "./types";
+import type { DartsModus, Format, Spiel, StartPunkte, Turnier } from "./types";
 
 type MitModus = Pick<Turnier, "sportart" | "einstellungen">;
 
@@ -8,8 +8,9 @@ export function rundenSchluessel(sp: Pick<Spiel, "phase" | "rundenName">): strin
   return sp.phase === "gruppe" ? "gruppe" : (sp.rundenName ?? "K.-o.");
 }
 
-export function rundenTitel(schluessel: string): string {
-  return schluessel === "gruppe" ? "Gruppenphase" : schluessel;
+export function rundenTitel(schluessel: string, format?: Format): string {
+  if (schluessel !== "gruppe") return schluessel;
+  return format === "schweizer" ? "Schweizer Runden" : "Gruppenphase";
 }
 
 /** Alle Runden eines Turniers in Spielreihenfolge (Gruppenphase zuerst). */

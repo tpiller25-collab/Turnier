@@ -1,6 +1,6 @@
 "use client";
 
-import { gruppeAbgeschlossen, tabelle, teamName } from "@/lib/turnier/auswertung";
+import { anzahlWeiter, gruppeAbgeschlossen, gruppenTitel, tabelle, teamName } from "@/lib/turnier/auswertung";
 import { SPORTARTEN } from "@/lib/turnier/sportarten";
 import { einheitName, modusFuer } from "@/lib/turnier/darts";
 import type { Gruppe, Turnier } from "@/lib/turnier/types";
@@ -19,8 +19,9 @@ export function TabelleAnsicht({
   const regeln = SPORTARTEN[turnier.sportart];
   const modus = modusFuer(turnier, "gruppe");
   const einheit = modus ? einheitName({ ...modus, zumSieg: 2 }) : regeln.einheit;
-  const weiter = turnier.einstellungen.format === "gruppen_ko" ? turnier.einstellungen.weiterProGruppe : 0;
+  const weiter = anzahlWeiter(turnier);
   const fertig = gruppeAbgeschlossen(turnier, gruppe.id);
+  const schweizer = turnier.einstellungen.format === "schweizer";
   // Spielerkarte gibt es bei Darts (Einzelspieler mit Statistik)
   const klickbar = turnier.sportart === "darts";
   const { zeigen, dialog } = useSpielerDialog(turnier);
@@ -36,7 +37,7 @@ export function TabelleAnsicht({
           dunkel ? "bg-slate-700" : "bg-slate-100"
         }`}
       >
-        <span>Gruppe {gruppe.name}</span>
+        <span>{gruppenTitel(turnier, gruppe.id)}</span>
         {fertig && <span className="text-xs font-normal opacity-70">abgeschlossen</span>}
       </div>
       <table className="w-full text-sm tabular-nums">
@@ -52,6 +53,9 @@ export function TabelleAnsicht({
             <th className="hidden px-1 text-center sm:table-cell" title="Niederlagen">N</th>
             <th className="px-1 text-center" title={einheit}>{einheit === regeln.einheit ? regeln.einheitKurz : einheit}</th>
             <th className="px-1 text-center" title="Differenz">Diff</th>
+            {schweizer && (
+              <th className="px-1 text-center" title="Buchholz: Punkte aller bisherigen Gegner">BH</th>
+            )}
             <th className="px-3 text-right" title="Punkte">Pkt</th>
           </tr>
         </thead>
@@ -85,11 +89,18 @@ export function TabelleAnsicht({
                 {z.plus}:{z.minus}
               </td>
               <td className="px-1 text-center">{z.differenz > 0 ? `+${z.differenz}` : z.differenz}</td>
+              {schweizer && <td className="px-1 text-center">{z.buchholz}</td>}
               <td className="px-3 text-right font-bold">{z.punkte}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      {schweizer && (
+        <p className={`px-3 py-2 text-xs ${dunkel ? "text-slate-400" : "text-slate-500"}`}>
+          {weiter > 0 && `Die ersten ${weiter} kommen weiter. `}Ein Freilos zählt als Sieg ohne {einheit}. Bei
+          Punktgleichheit entscheidet die Differenz, dann BH (Punkte aller bisherigen Gegner).
+        </p>
+      )}
       {dialog}
     </div>
   );

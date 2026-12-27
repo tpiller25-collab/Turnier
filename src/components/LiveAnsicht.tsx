@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useJetzt, useTurnier } from "@/lib/useTurnier";
 import { SPORTARTEN } from "@/lib/turnier/sportarten";
-import { anzeigeName, hatErgebnis, spielEnde } from "@/lib/turnier/auswertung";
+import { anzeigeName, freilosIn, hatErgebnis, spielEnde, spielTitel, teamName } from "@/lib/turnier/auswertung";
 import type { Spiel, Turnier } from "@/lib/turnier/types";
 import { uhrzeit } from "@/lib/format";
 import { TabelleAnsicht } from "./TabelleAnsicht";
 import { KoBaum } from "./KoBaum";
+import { schweizerStand } from "@/lib/turnier/schweizer";
 import { startPunkteText } from "@/lib/turnier/darts";
 import { BestenlistenAnsicht } from "./BestenlistenAnsicht";
 
@@ -33,6 +34,12 @@ export function LiveAnsicht({ id }: { id: string }) {
     .sort((a, b) => b.beginn.localeCompare(a.beginn) || a.feld - b.feld)
     .slice(0, 6);
   const koSichtbar = turnier.spiele.some((sp) => sp.phase === "ko");
+
+  const schweizer = schweizerStand(turnier);
+  const freilos =
+    schweizer && schweizer.offen > 0
+      ? teamName(turnier, freilosIn(turnier, turnier.gruppen[0], schweizer.runde))
+      : null;
 
   return (
     <div className="fixed inset-0 z-50 overflow-auto bg-slate-900 p-4 text-slate-100 sm:p-6">
@@ -70,6 +77,11 @@ export function LiveAnsicht({ id }: { id: string }) {
               ))}
             </Block>
           )}
+          {freilos && (
+            <p className="text-slate-300">
+              Freilos in Runde {schweizer!.runde}: <span className="font-semibold">{freilos}</span>
+            </p>
+          )}
           {letzte.length > 0 && (
             <Block titel="Letzte Ergebnisse">
               {letzte.map((sp) => (
@@ -80,7 +92,7 @@ export function LiveAnsicht({ id }: { id: string }) {
         </div>
         <div className="min-w-0 space-y-6">
           {turnier.gruppen.length > 0 && (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className={`grid grid-cols-1 gap-4 ${schweizer ? "" : "lg:grid-cols-2"}`}>
               {turnier.gruppen.map((g) => (
                 <TabelleAnsicht key={g.id} turnier={turnier} gruppe={g} dunkel />
               ))}
@@ -113,10 +125,7 @@ function Block({ titel, akzent, children }: { titel: string; akzent?: boolean; c
 function LiveSpiel({ turnier, spiel }: { turnier: Turnier; spiel: Spiel }) {
   const heim = anzeigeName(turnier, spiel.heim);
   const gast = anzeigeName(turnier, spiel.gast);
-  const info =
-    spiel.phase === "gruppe"
-      ? `Gruppe ${turnier.gruppen.find((g) => g.id === spiel.gruppeId)?.name}`
-      : spiel.rundenName;
+  const info = spielTitel(turnier, spiel);
   return (
     <div className="rounded-xl bg-slate-800 px-4 py-3">
       <div className="mb-1 flex justify-between text-xs text-slate-400">

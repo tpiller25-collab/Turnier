@@ -17,6 +17,7 @@ import type { Spiel, Turnier } from "@/lib/turnier/types";
 import { datum, uhrzeit } from "@/lib/format";
 import { SpielZeile, type ErgebnisEingabe } from "./SpielZeile";
 import { TabelleAnsicht } from "./TabelleAnsicht";
+import { SchweizerSteuerung } from "./SchweizerSteuerung";
 import { KoBaum } from "./KoBaum";
 
 type Reiter = "spielplan" | "tabellen" | "ko" | "statistik" | "einstellungen";
@@ -52,7 +53,7 @@ export function TurnierAnsicht({ id }: { id: string }) {
 
   const reiterListe: { wert: Reiter; name: string }[] = [
     { wert: "spielplan", name: "Spielplan" },
-    ...(hatGruppen ? [{ wert: "tabellen" as const, name: "Tabellen" }] : []),
+    ...(hatGruppen ? [{ wert: "tabellen" as const, name: turnier.einstellungen.format === "schweizer" ? "Tabelle" : "Tabellen" }] : []),
     ...(hatKo ? [{ wert: "ko" as const, name: "K.-o.-Runde" }] : []),
     ...(turnier.sportart === "darts" ? [{ wert: "statistik" as const, name: "Statistik" }] : []),
     ...(darfBearbeiten ? [{ wert: "einstellungen" as const, name: "Einstellungen" }] : []),
@@ -122,6 +123,9 @@ export function TurnierAnsicht({ id }: { id: string }) {
         ))}
       </nav>
 
+      {(reiter === "spielplan" || reiter === "tabellen") && (
+        <SchweizerSteuerung turnier={turnier} bearbeitbar={darfBearbeiten} aendern={aendern} />
+      )}
       {reiter === "spielplan" && (
         <Spielplan
           turnier={turnier}
@@ -131,7 +135,7 @@ export function TurnierAnsicht({ id }: { id: string }) {
         />
       )}
       {reiter === "tabellen" && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className={`grid gap-4 ${turnier.gruppen.length > 1 ? "md:grid-cols-2" : "max-w-2xl"}`}>
           {turnier.gruppen.map((g) => (
             <TabelleAnsicht key={g.id} turnier={turnier} gruppe={g} />
           ))}
@@ -314,6 +318,7 @@ function EinstellungenAnsicht({
           <div className="text-sm font-medium">Pro Runde</div>
           <DartsModusEditor
             runden={dartsRunden(turnier)}
+            format={turnier.einstellungen.format}
             modus={(r) => modusFuer(turnier, r)!}
             setzen={(r, m) =>
               aendern((t) => {

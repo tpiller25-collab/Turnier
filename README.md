@@ -4,7 +4,7 @@ Online-Turnierplaner für Fußball, Handball, Basketball und Volleyball. Teams e
 
 ## Funktionen
 
-- **Modi:** Gruppen + K.-o., nur Gruppen (Liga), nur K.-o. (mit Freilosen, wenn die Teamzahl keine Zweierpotenz ist)
+- **Modi:** Gruppen + K.-o., Schweizer System (Runde für Runde ausgelost, danach optional K.-o.), nur Gruppen (Liga), nur K.-o. (mit Freilosen, wenn die Teamzahl keine Zweierpotenz ist)
 - **Spielplan:** jeder gegen jeden je Gruppe, verteilt auf beliebig viele Spielfelder und Zeitslots; kein Team spielt doppelt, wenn möglich mit Pause zwischen zwei Spielen
 - **K.-o.-Runde:** Gruppenerste gegen Gruppenzweite über Kreuz, Teams aus derselben Gruppe treffen sich nicht sofort; optional Spiel um Platz 3
 - **Ergebnisse:** direkt im Spielplan eintippen; Tabellen und Turnierbaum aktualisieren sich sofort

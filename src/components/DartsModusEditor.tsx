@@ -1,10 +1,11 @@
 "use client";
 
 import { modusText, rundenTitel, START_PUNKTE } from "@/lib/turnier/darts";
-import type { DartsModus, StartPunkte } from "@/lib/turnier/types";
+import type { DartsModus, Format, StartPunkte } from "@/lib/turnier/types";
 
 interface Props {
   runden: string[];
+  format: Format;
   modus: (runde: string) => DartsModus;
   setzen: (runde: string, m: DartsModus) => void;
 }
@@ -13,16 +14,17 @@ const feld =
   "rounded-lg border border-slate-300 bg-white px-2 py-1.5 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200";
 
 /** Pro Runde einstellen: 501 oder 301, First to N Legs oder Sätze. */
-export function DartsModusEditor({ runden, modus, setzen }: Props) {
+export function DartsModusEditor({ runden, format, modus, setzen }: Props) {
   return (
     <div className="divide-y divide-slate-100">
       {runden.map((r) => {
         const m = modus(r);
+        const titel = rundenTitel(r, format);
         return (
           <div key={r} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-            <span className="w-36 font-medium">{rundenTitel(r)}</span>
+            <span className="w-36 font-medium">{titel}</span>
             <select
-              aria-label={`${rundenTitel(r)}: 501 oder 301`}
+              aria-label={`${titel}: 501 oder 301`}
               className={`${feld} font-semibold tabular-nums`}
               value={m.startPunkte ?? 501}
               onChange={(ev) => setzen(r, { ...m, startPunkte: Number(ev.target.value) as StartPunkte })}
@@ -38,7 +40,7 @@ export function DartsModusEditor({ runden, modus, setzen }: Props) {
               type="number"
               min={1}
               max={20}
-              aria-label={`${rundenTitel(r)}: zum Sieg nötig`}
+              aria-label={`${titel}: zum Sieg nötig`}
               className={`${feld} w-16 text-center`}
               value={m.zumSieg}
               onChange={(ev) =>
@@ -46,7 +48,7 @@ export function DartsModusEditor({ runden, modus, setzen }: Props) {
               }
             />
             <select
-              aria-label={`${rundenTitel(r)}: Legs oder Sätze`}
+              aria-label={`${titel}: Legs oder Sätze`}
               className={feld}
               value={m.einheit}
               onChange={(ev) => setzen(r, { ...m, einheit: ev.target.value as DartsModus["einheit"] })}

@@ -1,3 +1,4 @@
+import { loseRundeAus, maxSchweizerRunden } from "./schweizer";
 import { SPORTARTEN } from "./sportarten";
 import type {
   Einstellungen,
@@ -39,7 +40,17 @@ export function pruefeEingabe(e: TurnierEingabe): string[] {
   if (s.dartsModus && Object.values(s.dartsModus).some((m) => !(m.zumSieg >= 1)))
     fehler.push("Jede Runde braucht mindestens 1 Leg bzw. Satz zum Sieg.");
   if (s.spielMinuten < 1) fehler.push("Die Spielzeit muss mindestens 1 Minute sein.");
-  if (s.format !== "ko") {
+  if (s.format === "schweizer") {
+    const max = maxSchweizerRunden(namen.length);
+    const runden = s.schweizerRunden ?? 0;
+    if (runden < 1) fehler.push("Es braucht mindestens eine Runde.");
+    else if (runden > max)
+      fehler.push(`Mit ${namen.length} ${wer} sind höchstens ${max} Schweizer Runden möglich.`);
+    if (s.weiterProGruppe === 1)
+      fehler.push(`Für die K.-o.-Runde müssen mindestens 2 ${wer} weiterkommen (oder 0 für keine K.-o.-Runde).`);
+    else if (s.weiterProGruppe > namen.length)
+      fehler.push(`Es können höchstens ${namen.length} ${wer} weiterkommen.`);
+  } else if (s.format !== "ko") {
     if (s.gruppenAnzahl < 1) fehler.push("Es braucht mindestens eine Gruppe.");
     else if (namen.length < s.gruppenAnzahl * 2)
       fehler.push(
@@ -68,7 +79,9 @@ export function erstelleTurnier(e: TurnierEingabe): Turnier {
   const s = e.einstellungen;
 
   const gruppen: Gruppe[] = [];
-  if (s.format !== "ko") {
+  if (s.format === "schweizer") {
+    gruppen.push({ id: neueId(), name: "Tabelle", teamIds: teams.map((t) => t.id) });
+  } else if (s.format !== "ko") {
     for (let g = 0; g < s.gruppenAnzahl; g++) {
       gruppen.push({ id: neueId(), name: gruppenName(g), teamIds: [] });
     }
@@ -94,7 +107,19 @@ export function erstelleTurnier(e: TurnierEingabe): Turnier {
 export function erstelleSpielplan(t: Turnier): Spiel[] {
   const s = t.einstellungen;
   const gruppenSpiele: Spiel[] = [];
-  for (const g of t.gruppen) {
+  const schweizer = s.format === "schweizer";
+  if (schweizer) {
+    // Alle Runden mit Uhrzeit vorbereiten, die Paarungen kommen Runde für Runde per Auslosung
+    for (let runde = 1; runde <= (s.schweizerRunden ?? 1); runde++) {
+      for (let i = 0; i < Math.floor(t.teams.length / 2); i++) {
+        const offen: Quelle = { typ: "auslosung", runde };
+        gruppenSpiele.push(
+          leeresSpiel({ phase: "gruppe", gruppeId: t.gruppen[0].id, runde, heim: offen, gast: offen }),
+        );
+      }
+    }
+  }
+  for (const g of schweizer ? [] : t.gruppen) {
     jederGegenJeden(g.teamIds).forEach((runde, r) => {
       for (const [heim, gast] of runde) {
         gruppenSpiele.push(
@@ -117,7 +142,14 @@ export function erstelleSpielplan(t: Turnier): Spiel[] {
         t.gruppen.findIndex((g) => g.id === b.gruppeId),
   );
   const felder = Math.max(1, s.felder.length);
-  let slot = verteileAufSlots(reihenfolge, felder, 0);
+  let slot = 0;
+  if (schweizer) {
+    // Jede Runde beginnt erst, wenn die vorige fertig ist
+    for (const runde of new Set(reihenfolge.map((sp) => sp.runde)))
+      slot = verteileAufSlots(reihenfolge.filter((sp) => sp.runde === runde), felder, slot);
+  } else {
+    slot = verteileAufSlots(reihenfolge, felder, 0);
+  }
 
   let koRunden: Spiel[][] = [];
   if (s.format === "ko") {
@@ -125,7 +157,7 @@ export function erstelleSpielplan(t: Turnier): Spiel[] {
       t.teams.map((team) => ({ typ: "team", teamId: team.id }) as Quelle),
       s.spielUmPlatz3,
     );
-  } else if (s.format === "gruppen_ko") {
+  } else if (s.format === "gruppen_ko" || schweizer) {
     koRunden = erstelleKoBaum(setzliste(t.gruppen, s.weiterProGruppe), s.spielUmPlatz3);
   }
   for (const runde of koRunden) {
@@ -140,6 +172,7 @@ export function erstelleSpielplan(t: Turnier): Spiel[] {
     spiel.beginn = new Date(start + slotNr * takt).toISOString();
     delete (spiel as SpielMitSlot)._slot;
   }
+  if (schweizer) return loseRundeAus({ ...t, spiele: alle }, 1).spiele;
   return alle;
 }
 

@@ -1,0 +1,153 @@
+import { describe, expect, it } from "vitest";
+import { freilosIn, hatErgebnis, loeseAuf, spielBereit, tabelle, turnierSieger } from "./auswertung";
+import { spielerAnalyse } from "./analyse";
+import { erstelleTurnier, pruefeEingabe, standardEinstellungen, type TurnierEingabe } from "./generator";
+import { loseRundeAus, maxSchweizerRunden, schweizerStand } from "./schweizer";
+import type { Turnier } from "./types";
+
+function eingabe(anzahl: number, runden = 4, weiter = 8): TurnierEingabe {
+  return {
+    name: "Pally Cup",
+    sportart: "darts",
+    teamNamen: Array.from({ length: anzahl }, (_, i) => `Spieler ${String(i + 1).padStart(2, "0")}`),
+    einstellungen: {
+      ...standardEinstellungen("darts"),
+      format: "schweizer",
+      schweizerRunden: runden,
+      weiterProGruppe: weiter,
+      felder: ["Board 1", "Board 2", "Board 3"],
+      start: "2026-12-29T16:00:00.000Z",
+    },
+  };
+}
+
+/** Pseudozufall, damit fehlgeschlagene Tests wiederholbar sind. */
+function zufall(saat: number) {
+  let x = saat + 1;
+  return () => (x = (x * 48271) % 2147483647) / 2147483647;
+}
+
+function spieleRunde(t: Turnier, runde: number, z: () => number) {
+  for (const sp of t.spiele.filter((s) => s.phase === "gruppe" && s.runde === runde)) {
+    const verlierer = Math.floor(z() * 3);
+    [sp.toreHeim, sp.toreGast] = z() < 0.5 ? [3, verlierer] : [verlierer, 3];
+  }
+}
+
+function spieleSchweizer(t: Turnier, z: () => number) {
+  for (let r = 1; r <= t.einstellungen.schweizerRunden!; r++) {
+    if (r > 1) {
+      expect(schweizerStand(t)!.auslosbar).toBe(r);
+      loseRundeAus(t, r);
+    }
+    spieleRunde(t, r, z);
+  }
+}
+
+const paar = (t: Turnier, sp: Turnier["spiele"][number]) =>
+  [loeseAuf(t, sp.heim), loeseAuf(t, sp.gast)].sort().join("|");
+
+describe("Schweizer System", () => {
+  it("plant 13 Spieler auf 3 Boards: 4 Runden mit je 6 Spielen, dann Viertelfinale", () => {
+    const t = erstelleTurnier(eingabe(13));
+    for (const r of [1, 2, 3, 4])
+      expect(t.spiele.filter((s) => s.phase === "gruppe" && s.runde === r)).toHaveLength(6);
+    expect(t.spiele.filter((s) => s.rundenName === "Viertelfinale")).toHaveLength(4);
+    expect(t.spiele).toHaveLength(32);
+    // Eine Runde beginnt erst nach der vorigen
+    for (const r of [2, 3, 4]) {
+      const zeiten = (x: number) => t.spiele.filter((s) => s.phase === "gruppe" && s.runde === x).map((s) => s.beginn);
+      expect(zeiten(r).sort()[0] > zeiten(r - 1).sort().at(-1)!).toBe(true);
+    }
+    expect(schweizerStand(t)).toMatchObject({ runde: 1, runden: 4, offen: 6, auslosbar: null, veraltet: null });
+  });
+
+  it("lost für jede Größe bis zur Höchstzahl an Runden ohne Wiederholung aus", () => {
+    for (let n = 2; n <= 32; n++) {
+      for (let saat = 0; saat < 8; saat++) {
+        const max = maxSchweizerRunden(n);
+        const t = erstelleTurnier(eingabe(n, max, 0));
+        spieleSchweizer(t, zufall(saat * 100 + n));
+        const paare = t.spiele.map((sp) => paar(t, sp));
+        expect(new Set(paare).size).toBe(paare.length);
+        for (let r = 1; r <= max; r++) {
+          const ids = t.spiele.filter((s) => s.runde === r).flatMap((s) => paar(t, s).split("|"));
+          expect(new Set(ids).size).toBe(n - (n % 2));
+        }
+        const frei = Array.from({ length: max }, (_, i) => freilosIn(t, t.gruppen[0], i + 1)).filter(Boolean);
+        expect(frei).toHaveLength(n % 2 ? max : 0);
+        expect(new Set(frei).size).toBe(frei.length);
+      }
+    }
+  });
+
+  it("lässt in Runde 2 Sieger gegen Sieger spielen", () => {
+    const t = erstelleTurnier(eingabe(8, 3, 4));
+    spieleRunde(t, 1, zufall(3));
+    const punkte = new Map(tabelle(t, t.gruppen[0].id).map((z) => [z.teamId, z.punkte]));
+    loseRundeAus(t, 2);
+    for (const sp of t.spiele.filter((s) => s.phase === "gruppe" && s.runde === 2))
+      expect(punkte.get(loeseAuf(t, sp.heim)!)).toBe(punkte.get(loeseAuf(t, sp.gast)!));
+  });
+
+  it("zählt das Freilos als Sieg ohne Legs", () => {
+    const t = erstelleTurnier(eingabe(13));
+    const frei = freilosIn(t, t.gruppen[0], 1)!;
+    const zeile = tabelle(t, t.gruppen[0].id).find((z) => z.teamId === frei)!;
+    expect(zeile).toMatchObject({ spiele: 1, siege: 1, punkte: 2, differenz: 0 });
+    expect(spielerAnalyse(t, frei).freilose).toEqual([1]);
+  });
+
+  it("berechnet Buchholz als Punktsumme der Gegner", () => {
+    const t = erstelleTurnier(eingabe(4, 2, 0));
+    spieleSchweizer(t, zufall(5));
+    const tab = tabelle(t, t.gruppen[0].id);
+    for (const z of tab) {
+      const gegner = t.spiele
+        .map((sp) => paar(t, sp).split("|"))
+        .filter((p) => p.includes(z.teamId))
+        .map((p) => p.find((x) => x !== z.teamId)!);
+      expect(z.buchholz).toBe(gegner.reduce((n, g) => n + tab.find((x) => x.teamId === g)!.punkte, 0));
+    }
+  });
+
+  it("bringt die besten 8 ins Viertelfinale (1 gegen 8) und findet einen Sieger", () => {
+    const t = erstelleTurnier(eingabe(13));
+    const z = zufall(7);
+    spieleSchweizer(t, z);
+    const tab = tabelle(t, t.gruppen[0].id).map((x) => x.teamId);
+    const vf1 = t.spiele.find((s) => s.rundenName === "Viertelfinale" && s.position === 1)!;
+    expect([loeseAuf(t, vf1.heim), loeseAuf(t, vf1.gast)]).toEqual([tab[0], tab[7]]);
+    for (const sp of t.spiele.filter((s) => s.phase === "ko")) {
+      expect(spielBereit(t, sp)).toBe(true);
+      [sp.toreHeim, sp.toreGast] = [3, 1];
+    }
+    expect(t.spiele.every(hatErgebnis)).toBe(true);
+    expect(turnierSieger(t)).toBe(tab[0]);
+  });
+
+  it("bietet nach einer Korrektur das Neuauslosen an, solange die Runde nicht läuft", () => {
+    const t = erstelleTurnier(eingabe(13));
+    spieleRunde(t, 1, zufall(1));
+    loseRundeAus(t, 2);
+    expect(schweizerStand(t)!.veraltet).toBeNull();
+    const sp = t.spiele.find((s) => s.runde === 1 && s.phase === "gruppe")!;
+    [sp.toreHeim, sp.toreGast] = [sp.toreGast, sp.toreHeim];
+    expect(schweizerStand(t)!.veraltet).toBe(2);
+    loseRundeAus(t, 2);
+    expect(schweizerStand(t)!.veraltet).toBeNull();
+
+    [sp.toreHeim, sp.toreGast] = [sp.toreGast, sp.toreHeim];
+    const lauf = t.spiele.find((s) => s.runde === 2 && s.phase === "gruppe")!;
+    [lauf.toreHeim, lauf.toreGast] = [3, 0];
+    expect(schweizerStand(t)!.veraltet).toBeNull();
+  });
+
+  it("prüft Rundenzahl und Weiterkommende", () => {
+    expect(pruefeEingabe(eingabe(13))).toEqual([]);
+    expect(pruefeEingabe(eingabe(13, 8))[0]).toContain("höchstens 7");
+    expect(pruefeEingabe(eingabe(6, 3, 8))[0]).toContain("höchstens 6");
+    expect(pruefeEingabe(eingabe(13, 4, 1))[0]).toContain("mindestens 2");
+    expect(pruefeEingabe(eingabe(13, 4, 0))).toEqual([]);
+  });
+});
