@@ -1,7 +1,7 @@
 "use client";
 
-import { modusText, rundenTitel } from "@/lib/turnier/darts";
-import type { DartsModus } from "@/lib/turnier/types";
+import { modusText, rundenTitel, START_PUNKTE } from "@/lib/turnier/darts";
+import type { DartsModus, StartPunkte } from "@/lib/turnier/types";
 
 interface Props {
   runden: string[];
@@ -12,7 +12,7 @@ interface Props {
 const feld =
   "rounded-lg border border-slate-300 bg-white px-2 py-1.5 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200";
 
-/** Pro Runde einstellen: First to N Legs oder Sätze. */
+/** Pro Runde einstellen: 501 oder 301, First to N Legs oder Sätze. */
 export function DartsModusEditor({ runden, modus, setzen }: Props) {
   return (
     <div className="divide-y divide-slate-100">
@@ -21,6 +21,18 @@ export function DartsModusEditor({ runden, modus, setzen }: Props) {
         return (
           <div key={r} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
             <span className="w-36 font-medium">{rundenTitel(r)}</span>
+            <select
+              aria-label={`${rundenTitel(r)}: 501 oder 301`}
+              className={`${feld} font-semibold tabular-nums`}
+              value={m.startPunkte ?? 501}
+              onChange={(ev) => setzen(r, { ...m, startPunkte: Number(ev.target.value) as StartPunkte })}
+            >
+              {START_PUNKTE.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
             <span className="text-sm text-slate-600">First to</span>
             <input
               type="number"

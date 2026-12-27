@@ -8,7 +8,16 @@ import {
   type TurnierEingabe,
 } from "./generator";
 import { anzeigeName, loeseAuf, tabelle, turnierSieger } from "./auswertung";
-import { dartsRunden, modusFuer, pruefeErgebnis, startPunkte } from "./darts";
+import {
+  dartsRunden,
+  einheitlicheStartPunkte,
+  modusFuer,
+  modusKurz,
+  pruefeErgebnis,
+  setzeStartPunkteFuerAlle,
+  startPunkte,
+  startPunkteText,
+} from "./darts";
 import { bestenlisten, finishesVon, leseFinishes, pruefeStats } from "./statistik";
 import { spielerAnalyse } from "./analyse";
 import type { Spiel, Turnier } from "./types";
@@ -218,7 +227,7 @@ describe("Darts", () => {
     const e = standardEinstellungen("darts");
     expect(e.felder).toEqual(["Board 1", "Board 2"]);
     const t = erstelleTurnier(darts());
-    expect(modusFuer(t, "Finale")).toEqual({ einheit: "legs", zumSieg: 3 });
+    expect(modusFuer(t, "Finale")).toEqual({ einheit: "legs", zumSieg: 3, startPunkte: 501 });
     expect(modusFuer(erstelleTurnier(eingabe(4)), "gruppe")).toBeNull();
   });
 
@@ -271,7 +280,7 @@ describe("Darts", () => {
 
   it("nutzt alte Turniere mit legsZumSieg weiter", () => {
     const t = erstelleTurnier(darts({ dartsModus: undefined, legsZumSieg: 4 }));
-    expect(modusFuer(t, "gruppe")).toEqual({ einheit: "legs", zumSieg: 4 });
+    expect(modusFuer(t, "gruppe")).toEqual({ einheit: "legs", zumSieg: 4, startPunkte: 501 });
   });
 });
 
@@ -419,5 +428,47 @@ describe("Darts 501 oder 301", () => {
     expect(startPunkte(alt)).toBe(501);
     expect(startPunkte(erstelleTurnier(eingabe(4)))).toBeNull();
     expect(standardEinstellungen("fussball").startPunkte).toBeUndefined();
+  });
+});
+
+describe("501/301 pro Runde", () => {
+  const t = () =>
+    erstelleTurnier({
+      name: "x",
+      sportart: "darts",
+      teamNamen: ["A", "B", "C", "D"],
+      einstellungen: {
+        ...standardEinstellungen("darts"),
+        gruppenAnzahl: 1,
+        weiterProGruppe: 4,
+        startPunkte: 301,
+        dartsModus: { Halbfinale: { einheit: "saetze", zumSieg: 3, startPunkte: 501 } },
+      },
+    });
+
+  it("nimmt pro Runde eigene Startpunkte, sonst den Turnier-Standard", () => {
+    const tu = t();
+    expect(modusFuer(tu, "gruppe")?.startPunkte).toBe(301);
+    expect(modusFuer(tu, "Halbfinale")?.startPunkte).toBe(501);
+    expect(modusKurz(modusFuer(tu, "Halbfinale")!)).toBe("501 · Bo5 Sätze");
+    expect(einheitlicheStartPunkte(tu)).toBeNull();
+    expect(startPunkteText(tu)).toBe("501/301");
+  });
+
+  it("setzt alle Runden auf einen Wert und behält Legs/Sätze", () => {
+    const tu = setzeStartPunkteFuerAlle(t(), 501);
+    expect(einheitlicheStartPunkte(tu)).toBe(501);
+    expect(startPunkteText(tu)).toBe("501");
+    expect(modusFuer(tu, "Halbfinale")).toEqual({ einheit: "saetze", zumSieg: 3, startPunkte: 501 });
+  });
+
+  it("lässt eingetragene Ergebnisse beim Umstellen stehen", () => {
+    const tu = t();
+    const sp = tu.spiele.find((x) => x.phase === "gruppe")!;
+    sp.toreHeim = 3;
+    sp.toreGast = 1;
+    const neu = setzeStartPunkteFuerAlle(tu, 501);
+    const gleich = neu.spiele.find((x) => x.id === sp.id)!;
+    expect([gleich.toreHeim, gleich.toreGast]).toEqual([3, 1]);
   });
 });

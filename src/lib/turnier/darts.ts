@@ -28,12 +28,11 @@ export function dartsRunden(t: Pick<Turnier, "spiele">): string[] {
 export function modusFuer(t: MitModus, schluessel: string): DartsModus | null {
   const standard = SPORTARTEN[t.sportart].legsZumSieg;
   if (standard === undefined) return null;
-  return (
-    t.einstellungen.dartsModus?.[schluessel] ?? {
-      einheit: "legs",
-      zumSieg: t.einstellungen.legsZumSieg ?? standard,
-    }
-  );
+  const gespeichert = t.einstellungen.dartsModus?.[schluessel] ?? {
+    einheit: "legs" as const,
+    zumSieg: t.einstellungen.legsZumSieg ?? standard,
+  };
+  return { ...gespeichert, startPunkte: gespeichert.startPunkte ?? t.einstellungen.startPunkte ?? 501 };
 }
 
 export function modusFuerSpiel(t: MitModus, sp: Spiel): DartsModus | null {
@@ -53,9 +52,9 @@ export function modusText(m: DartsModus): string {
   return `First to ${m.zumSieg} ${einheitName(m)} (Best of ${m.zumSieg * 2 - 1})`;
 }
 
-/** Kurzform für Spielkarten: "Bo5 Legs" */
+/** Kurzform für Spielkarten: "501 · Bo5 Legs" */
 export function modusKurz(m: DartsModus): string {
-  return `Bo${m.zumSieg * 2 - 1} ${mehrzahl(m)}`;
+  return `${m.startPunkte ? `${m.startPunkte} · ` : ""}Bo${m.zumSieg * 2 - 1} ${mehrzahl(m)}`;
 }
 
 /**
@@ -79,8 +78,35 @@ export function standardModus(): DartsModus {
 
 export const START_PUNKTE: StartPunkte[] = [501, 301];
 
-/** Gespielte Startpunktzahl (501 oder 301), oder null wenn kein Darts. */
+/** Standard-Startpunktzahl des Turniers (501 oder 301), oder null wenn kein Darts. */
 export function startPunkte(t: MitModus): StartPunkte | null {
   if (SPORTARTEN[t.sportart].legsZumSieg === undefined) return null;
   return t.einstellungen.startPunkte ?? 501;
+}
+
+/** Startpunkte über alle Runden: eine Zahl, wenn überall gleich, sonst null. */
+export function einheitlicheStartPunkte(t: MitModus & Partial<Pick<Turnier, "spiele">>, runden?: string[]): StartPunkte | null {
+  const liste = runden ?? (t.spiele ? dartsRunden({ spiele: t.spiele }) : []);
+  if (liste.length === 0) return startPunkte(t);
+  const werte = new Set(liste.map((r) => modusFuer(t, r)?.startPunkte));
+  return werte.size === 1 ? ([...werte][0] ?? null) : null;
+}
+
+/** Für Kopfzeilen: "501", "301" oder "501/301", wenn die Runden verschieden sind. Null ohne Darts. */
+export function startPunkteText(t: MitModus & Pick<Turnier, "spiele">): string | null {
+  if (startPunkte(t) === null) return null;
+  if (t.spiele.length === 0) return String(startPunkte(t));
+  return String(einheitlicheStartPunkte(t) ?? "501/301");
+}
+
+/** Setzt 501/301 für alle Runden: neuer Standard, eigene Werte der Runden entfallen. */
+export function setzeStartPunkteFuerAlle<T extends MitModus>(t: T, p: StartPunkte): T {
+  const modus = Object.fromEntries(
+    Object.entries(t.einstellungen.dartsModus ?? {}).map(([k, m]) => {
+      const { startPunkte: _weg, ...rest } = m;
+      void _weg;
+      return [k, rest];
+    }),
+  );
+  return { ...t, einstellungen: { ...t.einstellungen, startPunkte: p, dartsModus: modus } };
 }
