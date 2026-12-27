@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { LiveAnsicht } from "@/components/LiveAnsicht";
+import { LiveAnsicht } from "@/components/live/LiveAnsicht";
 
 export default function LiveSeite({ params }: PageProps<"/turnier/[id]/live">) {
   return (

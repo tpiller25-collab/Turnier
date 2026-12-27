@@ -72,18 +72,19 @@ export function BestenlistenAnsicht({
       {listen.map((l) => (
         <section
           key={l.titel}
-          className={`rounded-xl p-4 ${dunkel ? "bg-slate-800" : "border border-slate-200 bg-white"}`}
+          className={dunkel ? "rounded-lg bg-tafel px-4 py-3 ring-1 ring-tafel-hell" : "rounded-xl border border-slate-200 bg-white p-4"}
         >
-          <h3 className={`mb-2 font-semibold ${dunkel ? "text-slate-200" : ""}`}>
-            {l.icon} {l.titel}
+          <h3 className={dunkel ? "mb-1 text-xl font-bold" : "mb-2 font-semibold"}>
+            {!dunkel && `${l.icon} `}
+            {l.titel}
           </h3>
           {l.zeilen.length === 0 ? (
-            <p className="text-sm text-slate-400">{l.leer ?? "Noch nichts eingetragen."}</p>
+            <p className={dunkel ? "text-lg text-sisal-matt" : "text-sm text-slate-400"}>{l.leer ?? "Noch nichts eingetragen."}</p>
           ) : (
-            <ol className="space-y-1 text-sm">
+            <ol className={dunkel ? "text-lg" : "space-y-1 text-sm"}>
               {l.zeilen.slice(0, max).map((z, i) => (
                 <li key={z.key} className="flex items-baseline gap-2">
-                  <span className={`w-5 tabular-nums ${i === 0 ? "font-bold text-amber-500" : "text-slate-400"}`}>
+                  <span className={`w-5 tabular-nums ${i === 0 ? `font-bold ${dunkel ? "text-messing" : "text-amber-500"}` : dunkel ? "text-sisal-matt" : "text-slate-400"}`}>
                     {i + 1}.
                   </span>
                   <span className="min-w-0 flex-1 truncate">

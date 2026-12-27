@@ -40,7 +40,7 @@ function SpielerDialog({
         role="dialog"
         aria-modal="true"
         aria-label="Spieler"
-        className="relative w-full max-w-3xl rounded-2xl bg-white p-5 text-slate-900 shadow-2xl"
+        className="relative w-full max-w-3xl rounded-2xl bg-white font-sans font-normal p-5 text-slate-900 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -72,7 +72,7 @@ export function SpielerName({
       type="button"
       onClick={zeigen}
       className={`max-w-full truncate text-left underline decoration-dotted underline-offset-4 ${
-        dunkel ? "decoration-slate-500 hover:text-white" : "decoration-slate-300 hover:text-emerald-700"
+        dunkel ? "decoration-sisal-matt/60 hover:text-white" : "decoration-slate-300 hover:text-emerald-700"
       }`}
       title={`${name}: Turnierverlauf und Statistik`}
     >
