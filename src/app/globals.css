@@ -1,7 +1,32 @@
 @import "tailwindcss";
 
+/* inline: Die Schrift-Variable gibt es nur innerhalb der Live-Ansicht */
+@theme inline {
+  --font-anzeige: var(--font-barlow-condensed), "Arial Narrow", sans-serif;
+}
+
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Live-Ansicht: Farben der Dartscheibe (Schwarz, Sisal, Rot, Grün) und Messing für die Besten */
+  --color-halle: #0b1411;
+  --color-tafel: #14211c;
+  --color-tafel-hell: #20322b;
+  --color-sisal: #f4ebd9;
+  --color-sisal-matt: #a9b3a6;
+  --color-scheibe-rot: #a8322a;
+  --color-scheibe-gruen: #13734d;
+  --color-signal: #ff5a45;
+  --color-messing: #eab94d;
+
+  --animate-aufdecken: aufdecken 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes aufdecken {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
 }
 
 body {
@@ -29,4 +54,25 @@ input[type="number"] {
 
 html {
   scroll-behavior: smooth;
+}
+
+/* Angedeutete Dartscheibe hinter der Live-Ansicht */
+.scheibe {
+  background: repeating-conic-gradient(from -9deg, var(--color-sisal) 0 18deg, transparent 18deg 36deg);
+  mask-image: radial-gradient(
+    closest-side,
+    transparent 8%,
+    black 8.5% 56%,
+    transparent 56.5% 60%,
+    black 60.5% 94%,
+    transparent 94.5%
+  );
+  opacity: 0.035;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-aufdecken,
+  .animate-pulse {
+    animation: none;
+  }
 }

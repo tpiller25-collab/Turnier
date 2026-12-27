@@ -14,6 +14,7 @@ import {
   standardEinstellungen,
   type TurnierEingabe,
 } from "@/lib/turnier/generator";
+import { maxSchweizerRunden } from "@/lib/turnier/schweizer";
 import type { Einstellungen, Format, Sportart } from "@/lib/turnier/types";
 import { alsLokalesDatum, uhrzeit } from "@/lib/format";
 import { spielEnde } from "@/lib/turnier/auswertung";
@@ -38,10 +39,16 @@ const BEISPIEL_SPIELER = [
   "Felix Wurf",
   "Greta Leg",
   "Hannes Board",
+  "Ida Segment",
+  "Jonas Tops",
+  "Klara Bounce",
+  "Lukas Oche",
+  "Mia Checkdart",
 ];
 
 const FORMATE: { wert: Format; name: string; text: string }[] = [
   { wert: "gruppen_ko", name: "Gruppen + K.-o.", text: "Gruppenphase, danach Finalrunde" },
+  { wert: "schweizer", name: "Schweizer System", text: "Jede Runde gegen etwa gleich Starke, danach K.-o." },
   { wert: "gruppen", name: "Nur Gruppen", text: "Jeder gegen jeden, z. B. als Liga" },
   { wert: "ko", name: "Nur K.-o.", text: "Wer verliert, ist raus" },
 ];
@@ -185,7 +192,9 @@ export default function NeuesTurnierFormular() {
               checked={auslosen}
               onChange={(ev) => setAuslosen(ev.target.checked)}
             />
-            {wer.mehrzahl} zufällig auf die Gruppen verteilen
+            {e.format === "schweizer" || e.format === "ko"
+              ? "Erste Runde zufällig auslosen"
+              : `${wer.mehrzahl} zufällig auf die Gruppen verteilen`}
           </label>
           <button
             type="button"
@@ -197,7 +206,7 @@ export default function NeuesTurnierFormular() {
             {sportart === "darts" ? "Beispielspieler einfügen" : "Beispielteams einfügen"}
           </button>
         </div>
-        {!auslosen && e.format !== "ko" && (
+        {!auslosen && (e.format === "gruppen_ko" || e.format === "gruppen") && (
           <p className="text-xs text-slate-500">
             Ohne Auslosung werden die {wer.mehrzahl} der Reihe nach verteilt (1. {wer.einzahl} →
             Gruppe A, 2. {wer.einzahl} → Gruppe B …). So kannst du Favoriten auf verschiedene
@@ -207,18 +216,29 @@ export default function NeuesTurnierFormular() {
       </Abschnitt>
 
       <Abschnitt titel="Modus">
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2">
           {FORMATE.map((f) => (
             <button
               type="button"
               key={f.wert}
-              onClick={() =>
+              onClick={() => {
+                if (f.wert === e.format) return;
+                if (f.wert === "schweizer") setAuslosen(true);
                 setE((alt) => ({
                   ...alt,
                   format: f.wert,
+                  // Schweizer System: 4 Runden, danach Viertelfinale (bei wenigen Teilnehmern kleiner)
+                  ...(f.wert === "schweizer"
+                    ? {
+                        schweizerRunden: teamAnzahl ? Math.min(4, maxSchweizerRunden(teamAnzahl)) : 4,
+                        weiterProGruppe: teamAnzahl && teamAnzahl < 12 ? 4 : 8,
+                      }
+                    : alt.format === "schweizer"
+                      ? { schweizerRunden: undefined, weiterProGruppe: 2 }
+                      : {}),
                   gruppenAnzahl: f.wert === "gruppen" && alt.format !== "gruppen" ? 1 : alt.gruppenAnzahl,
-                }))
-              }
+                }));
+              }}
               className={`rounded-lg border px-3 py-3 text-left ${
                 e.format === f.wert
                   ? "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200"
@@ -231,7 +251,23 @@ export default function NeuesTurnierFormular() {
           ))}
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          {e.format !== "ko" && (
+          {e.format === "schweizer" && (
+            <>
+              <Zahl
+                label="Schweizer Runden"
+                wert={e.schweizerRunden ?? 4}
+                min={1}
+                setzen={(v) => setze("schweizerRunden", v)}
+              />
+              <Zahl
+                label="Weiter in die K.-o.-Runde"
+                wert={e.weiterProGruppe}
+                min={0}
+                setzen={(v) => setze("weiterProGruppe", v)}
+              />
+            </>
+          )}
+          {(e.format === "gruppen_ko" || e.format === "gruppen") && (
             <Zahl
               label="Anzahl Gruppen"
               wert={e.gruppenAnzahl}
@@ -258,6 +294,14 @@ export default function NeuesTurnierFormular() {
             </label>
           )}
         </div>
+        {e.format === "schweizer" && (
+          <p className="text-xs text-slate-500">
+            Alle stehen in einer Tabelle, niemand scheidet vorher aus. Nach jeder Runde lost du per Knopf
+            die nächste aus: Wer ähnlich viele Punkte hat, spielt gegeneinander, aber nie zweimal. Bei
+            ungerader Zahl bekommt einer ein Freilos, das als Sieg zählt. Mit 0 bei „Weiter in die
+            K.-o.-Runde“ gewinnt der Tabellenerste.
+          </p>
+        )}
       </Abschnitt>
 
       {regeln.legsZumSieg !== undefined && (
@@ -272,6 +316,7 @@ einheitlicheStartPunkte({ sportart, einstellungen: e }, vorschau?.runden ?? [])
           {vorschau ? (
             <DartsModusEditor
               runden={vorschau.runden}
+              format={e.format}
               modus={(r) => modusFuer({ sportart, einstellungen: e }, r)!}
               setzen={(r, m) => setze("dartsModus", { ...e.dartsModus, [r]: m })}
             />
@@ -360,13 +405,15 @@ einheitlicheStartPunkte({ sportart, einstellungen: e }, vorschau?.runden ?? [])
           Bei Punktgleichheit entscheiden {regeln.einheit}-Differenz, mehr{" "}
           {regeln.legsZumSieg !== undefined ? "gewonnene" : "erzielte"}{" "}
           {regeln.einheit}, dann der direkte Vergleich.
+          {e.format === "schweizer" &&
+            " Beim Schweizer System zählen direkt nach der Differenz die Punkte der bisherigen Gegner (Buchholz)."}
         </p>
       </details>
 
       {vorschau && (
         <div className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
           <strong>{vorschau.spiele} Spiele</strong>
-          {e.format !== "ko" && ` (davon ${vorschau.gruppenSpiele} in den Gruppen)`} auf{" "}
+          {e.format !== "ko" && ` (davon ${vorschau.gruppenSpiele} ${e.format === "schweizer" ? "in den Schweizer Runden" : "in den Gruppen"})`} auf{" "}
           {e.felder.length} {e.felder.length === 1 ? ort.einzahl : ortDativ(ort.mehrzahl)}. Voraussichtliches Ende:{" "}
           <strong>{uhrzeit(vorschau.ende)} Uhr</strong>.
         </div>

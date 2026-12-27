@@ -3,7 +3,7 @@ import type { Spiel, Turnier } from "@/lib/turnier/types";
 import { uhrzeit } from "@/lib/format";
 
 /** Turnierbaum: eine Spalte pro K.-o.-Runde, Spiel um Platz 3 darunter. */
-export function KoBaum({ turnier, dunkel = false }: { turnier: Turnier; dunkel?: boolean }) {
+export function KoBaum({ turnier }: { turnier: Turnier }) {
   const ko = turnier.spiele.filter((sp) => sp.phase === "ko");
   if (!ko.length) return null;
   const hauptrunden = [...new Set(ko.map((sp) => sp.runde))]
@@ -21,9 +21,7 @@ export function KoBaum({ turnier, dunkel = false }: { turnier: Turnier; dunkel?:
     <div className="space-y-4">
       {sieger && (
         <div
-          className={`rounded-xl p-4 text-center text-lg font-bold ${
-            dunkel ? "bg-amber-500/20 text-amber-300" : "bg-amber-100 text-amber-900"
-          }`}
+          className="rounded-xl p-4 text-center text-lg font-bold bg-amber-100 text-amber-900"
         >
           🏆 Turniersieger: {sieger}
         </div>
@@ -32,12 +30,12 @@ export function KoBaum({ turnier, dunkel = false }: { turnier: Turnier; dunkel?:
         <div className="flex min-w-max gap-6">
           {hauptrunden.map((runde) => (
             <div key={runde[0].id} className="flex w-56 flex-col">
-              <h3 className={`mb-2 text-sm font-semibold ${dunkel ? "text-slate-300" : "text-slate-600"}`}>
+              <h3 className="mb-2 text-sm font-semibold text-slate-600">
                 {runde[0].rundenName}
               </h3>
               <div className="flex flex-1 flex-col justify-around gap-3">
                 {runde.map((sp) => (
-                  <SpielBox key={sp.id} turnier={turnier} spiel={sp} dunkel={dunkel} />
+                  <SpielBox key={sp.id} turnier={turnier} spiel={sp} />
                 ))}
               </div>
             </div>
@@ -46,17 +44,17 @@ export function KoBaum({ turnier, dunkel = false }: { turnier: Turnier; dunkel?:
       </div>
       {platz3 && (
         <div className="w-56">
-          <h3 className={`mb-2 text-sm font-semibold ${dunkel ? "text-slate-300" : "text-slate-600"}`}>
+          <h3 className="mb-2 text-sm font-semibold text-slate-600">
             Spiel um Platz 3
           </h3>
-          <SpielBox turnier={turnier} spiel={platz3} dunkel={dunkel} />
+          <SpielBox turnier={turnier} spiel={platz3} />
         </div>
       )}
     </div>
   );
 }
 
-function SpielBox({ turnier, spiel, dunkel }: { turnier: Turnier; spiel: Spiel; dunkel: boolean }) {
+function SpielBox({ turnier, spiel }: { turnier: Turnier; spiel: Spiel }) {
   const sieger = siegerSeite(spiel);
   const zeile = (seite: "heim" | "gast") => {
     const n = anzeigeName(turnier, spiel[seite]);
@@ -80,14 +78,12 @@ function SpielBox({ turnier, spiel, dunkel }: { turnier: Turnier; spiel: Spiel; 
   };
   return (
     <div
-      className={`overflow-hidden rounded-lg border text-sm ${
-        dunkel ? "border-slate-600 bg-slate-800" : "border-slate-200 bg-white shadow-sm"
-      }`}
+      className="overflow-hidden rounded-lg border text-sm border-slate-200 bg-white shadow-sm"
     >
       {zeile("heim")}
-      <div className={`border-t ${dunkel ? "border-slate-700" : "border-slate-100"}`} />
+      <div className="border-t border-slate-100" />
       {zeile("gast")}
-      <div className={`px-3 pb-1 text-[11px] ${dunkel ? "text-slate-400" : "text-slate-400"}`}>
+      <div className="px-3 pb-1 text-[11px] text-slate-400">
         {uhrzeit(spiel.beginn)} · {turnier.einstellungen.felder[spiel.feld]}
       </div>
     </div>

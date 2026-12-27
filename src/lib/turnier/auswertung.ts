@@ -1,4 +1,4 @@
-import type { Quelle, Spiel, Turnier } from "./types";
+import type { Gruppe, Quelle, Spiel, Turnier } from "./types";
 
 export interface TabellenZeile {
   teamId: string;
@@ -10,6 +10,8 @@ export interface TabellenZeile {
   minus: number;
   differenz: number;
   punkte: number;
+  /** Nur Schweizer System: Summe der Punkte aller bisherigen Gegner. */
+  buchholz?: number;
 }
 
 export function hatErgebnis(sp: Spiel): boolean {
@@ -23,6 +25,72 @@ export function gruppenSpiele(t: Turnier, gruppeId: string): Spiel[] {
 export function gruppeAbgeschlossen(t: Turnier, gruppeId: string): boolean {
   const spiele = gruppenSpiele(t, gruppeId);
   return spiele.length > 0 && spiele.every(hatErgebnis);
+}
+
+/** Ob die Paarungen einer Schweizer Runde schon feststehen. */
+export function rundeAusgelost(t: Turnier, g: Gruppe, runde: number): boolean {
+  const spiele = gruppenSpiele(t, g.id).filter((sp) => sp.runde === runde);
+  return spiele.length > 0 && spiele.every((sp) => sp.heim.typ === "team" && sp.gast.typ === "team");
+}
+
+/** Schweizer System: Wer in einer ausgelosten Runde nicht spielt, hat das Freilos. */
+export function freilosIn(t: Turnier, g: Gruppe, runde: number): string | null {
+  if (t.einstellungen.format !== "schweizer" || !rundeAusgelost(t, g, runde)) return null;
+  const dabei = new Set(
+    gruppenSpiele(t, g.id)
+      .filter((sp) => sp.runde === runde)
+      .flatMap((sp) => [sp.heim, sp.gast].map((q) => (q.typ === "team" ? q.teamId : ""))),
+  );
+  return g.teamIds.find((id) => !dabei.has(id)) ?? null;
+}
+
+/** So viele kommen aus jeder Gruppe bzw. der Schweizer Tabelle in die K.-o.-Runde. */
+export function anzahlWeiter(t: Turnier): number {
+  const { format, weiterProGruppe } = t.einstellungen;
+  return format === "gruppen_ko" || format === "schweizer" ? weiterProGruppe : 0;
+}
+
+/** "Gruppe A" oder beim Schweizer System "Tabelle". */
+export function gruppenTitel(t: Turnier, gruppeId: string | undefined): string {
+  if (t.einstellungen.format === "schweizer") return "Tabelle";
+  return `Gruppe ${t.gruppen.find((g) => g.id === gruppeId)?.name ?? "?"}`;
+}
+
+/** Runde eines Spiels: "Gruppe A", "Runde 2" (Schweizer System) oder "Halbfinale". */
+export function spielTitel(t: Turnier, sp: Spiel): string {
+  if (sp.phase === "ko") return sp.rundenName ?? "K.-o.";
+  return t.einstellungen.format === "schweizer" ? `Runde ${sp.runde}` : gruppenTitel(t, sp.gruppeId);
+}
+
+/** Zählt Freilose als Sieg ohne Legs/Tore und berechnet die Buchholz-Wertung. */
+function schweizerWertung(
+  t: Turnier,
+  gruppe: Gruppe,
+  spiele: Spiel[],
+  zeilen: Map<string, TabellenZeile>,
+  bisRunde: number,
+) {
+  const freilose = new Set<string>();
+  for (const runde of new Set(gruppenSpiele(t, gruppe.id).map((sp) => sp.runde))) {
+    const frei = runde <= bisRunde ? freilosIn(t, gruppe, runde) : null;
+    if (!frei) continue;
+    freilose.add(frei);
+    const z = zeilen.get(frei)!;
+    z.spiele++;
+    z.siege++;
+    z.punkte += t.einstellungen.punkteSieg;
+  }
+  for (const z of zeilen.values()) {
+    // Ein Freilos zählt wie ein Gegner mit der eigenen Punktzahl
+    z.buchholz = freilose.has(z.teamId) ? z.punkte : 0;
+  }
+  for (const sp of spiele) {
+    if (!hatErgebnis(sp) || sp.heim.typ !== "team" || sp.gast.typ !== "team") continue;
+    const h = zeilen.get(sp.heim.teamId)!;
+    const g = zeilen.get(sp.gast.teamId)!;
+    h.buchholz! += g.punkte;
+    g.buchholz! += h.punkte;
+  }
 }
 
 function leereZeile(teamId: string): TabellenZeile {
@@ -78,16 +146,22 @@ function zaehle(t: Turnier, teamIds: string[], spiele: Spiel[]): Map<string, Tab
 
 /**
  * Tabelle einer Gruppe. Reihenfolge: Punkte, Differenz, erzielte Tore/Punkte/Sätze,
- * direkter Vergleich (Punkte, Differenz), danach alphabetisch.
+ * direkter Vergleich (Punkte, Differenz), danach alphabetisch. Beim Schweizer System zählt nach
+ * der Differenz die Buchholz-Wertung. Mit bisRunde nur der Stand nach dieser Runde.
  */
-export function tabelle(t: Turnier, gruppeId: string): TabellenZeile[] {
+export function tabelle(t: Turnier, gruppeId: string, bisRunde = Infinity): TabellenZeile[] {
   const gruppe = t.gruppen.find((g) => g.id === gruppeId);
   if (!gruppe) return [];
-  const spiele = gruppenSpiele(t, gruppeId);
-  const zeilen = [...zaehle(t, gruppe.teamIds, spiele).values()];
+  const spiele = gruppenSpiele(t, gruppeId).filter((sp) => sp.runde <= bisRunde);
+  const gezaehlt = zaehle(t, gruppe.teamIds, spiele);
+  if (t.einstellungen.format === "schweizer") schweizerWertung(t, gruppe, spiele, gezaehlt, bisRunde);
+  const zeilen = [...gezaehlt.values()];
   const name = (id: string) => t.teams.find((x) => x.id === id)?.name ?? "";
   const haupt = (a: TabellenZeile, b: TabellenZeile) =>
-    b.punkte - a.punkte || b.differenz - a.differenz || b.plus - a.plus;
+    b.punkte - a.punkte ||
+    b.differenz - a.differenz ||
+    (b.buchholz ?? 0) - (a.buchholz ?? 0) ||
+    b.plus - a.plus;
   zeilen.sort(haupt);
 
   // Gleichstände über den direkten Vergleich auflösen
@@ -141,6 +215,8 @@ export function loeseAuf(t: Turnier, q: Quelle): string | null {
   switch (q.typ) {
     case "team":
       return q.teamId;
+    case "auslosung":
+      return null;
     case "gruppe": {
       if (!gruppeAbgeschlossen(t, q.gruppeId)) return null;
       return tabelle(t, q.gruppeId)[q.platz - 1]?.teamId ?? null;
@@ -167,10 +243,12 @@ export function quellenText(t: Turnier, q: Quelle): string {
   switch (q.typ) {
     case "team":
       return teamName(t, q.teamId) ?? "?";
-    case "gruppe": {
-      const g = t.gruppen.find((x) => x.id === q.gruppeId);
-      return `${q.platz}. Gruppe ${g?.name ?? "?"}`;
-    }
+    case "auslosung":
+      return "wird ausgelost";
+    case "gruppe":
+      return t.einstellungen.format === "schweizer"
+        ? `Platz ${q.platz}`
+        : `${q.platz}. ${gruppenTitel(t, q.gruppeId)}`;
     case "sieger":
     case "verlierer": {
       const sp = t.spiele.find((x) => x.id === q.spielId);
@@ -216,7 +294,7 @@ export function turnierSieger(t: Turnier): string | null {
     const seite = siegerSeite(finale);
     return seite ? loeseAuf(t, seite === "heim" ? finale.heim : finale.gast) : null;
   }
-  if (t.einstellungen.format === "gruppen" && t.gruppen.length === 1) {
+  if (["gruppen", "schweizer"].includes(t.einstellungen.format) && t.gruppen.length === 1) {
     const g = t.gruppen[0];
     return gruppeAbgeschlossen(t, g.id) ? (tabelle(t, g.id)[0]?.teamId ?? null) : null;
   }

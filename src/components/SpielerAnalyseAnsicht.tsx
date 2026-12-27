@@ -76,7 +76,8 @@ export function SpielerKarte({ turnier, teamId: id }: { turnier: Turnier; teamId
         <div className="text-2xl font-bold">{name}</div>
         <div className="text-slate-600">
           {a.abschneiden}
-          {a.gruppe && ` · Gruppe ${a.gruppe.name}: Platz ${a.gruppe.platz} von ${a.gruppe.von}`}
+          {a.gruppe && ` · ${a.gruppe.titel}: Platz ${a.gruppe.platz} von ${a.gruppe.von}`}
+          {a.freilose.map((r) => ` · Freilos in Runde ${r}`)}
         </div>
       </div>
 

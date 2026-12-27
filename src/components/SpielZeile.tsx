@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { anzeigeName, hatErgebnis, siegerSeite, spielBereit, spielEnde } from "@/lib/turnier/auswertung";
+import { anzeigeName, hatErgebnis, siegerSeite, spielBereit, spielEnde, spielTitel } from "@/lib/turnier/auswertung";
 import { SPORTARTEN } from "@/lib/turnier/sportarten";
 import { einheitName, modusFuerSpiel, modusKurz, pruefeErgebnis } from "@/lib/turnier/darts";
 import type { Spiel, Turnier } from "@/lib/turnier/types";
@@ -123,10 +123,7 @@ function SpielZeileInnen({ turnier, spiel, bearbeitbar, jetzt, speichern }: Prop
     </span>
   );
 
-  const titel =
-    spiel.phase === "gruppe"
-      ? `Gruppe ${turnier.gruppen.find((x) => x.id === spiel.gruppeId)?.name ?? ""}`
-      : spiel.rundenName;
+  const titel = spielTitel(turnier, spiel);
 
   return (
     <div

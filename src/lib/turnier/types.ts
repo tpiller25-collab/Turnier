@@ -1,6 +1,6 @@
 export type Sportart = "fussball" | "handball" | "basketball" | "volleyball" | "darts";
 
-export type Format = "gruppen_ko" | "gruppen" | "ko";
+export type Format = "gruppen_ko" | "gruppen" | "ko" | "schweizer";
 
 export interface Team {
   id: string;
@@ -17,6 +17,8 @@ export interface Gruppe {
 export type Quelle =
   | { typ: "team"; teamId: string }
   | { typ: "gruppe"; gruppeId: string; platz: number }
+  /** Schweizer System: Paarung steht erst nach der Auslosung dieser Runde fest. */
+  | { typ: "auslosung"; runde: number }
   | { typ: "sieger"; spielId: string }
   | { typ: "verlierer"; spielId: string };
 
@@ -58,7 +60,10 @@ export interface DartsStats {
 export interface Einstellungen {
   format: Format;
   gruppenAnzahl: number;
+  /** Beim Schweizer System: so viele kommen aus der Tabelle in die K.-o.-Runde (0 = keine). */
   weiterProGruppe: number;
+  /** Nur Schweizer System: Anzahl der Runden vor der K.-o.-Phase. */
+  schweizerRunden?: number;
   felder: string[];
   start: string; // ISO-Zeitpunkt
   spielMinuten: number;

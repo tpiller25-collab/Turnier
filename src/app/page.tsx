@@ -45,7 +45,7 @@ const FUNKTIONEN = [
 
 const SCHRITTE = [
   { nr: "1", titel: "Teams eintragen", text: "Einfach untereinander tippen oder einfügen. Auslosen geht auch." },
-  { nr: "2", titel: "Modus wählen", text: "Gruppen mit Finalrunde, Liga oder reines K.-o., dazu Felder und Startzeit." },
+  { nr: "2", titel: "Modus wählen", text: "Gruppen mit Finalrunde, Schweizer System, Liga oder reines K.-o., dazu Felder und Startzeit." },
   { nr: "3", titel: "Anpfiff", text: "Ergebnisse eintragen, alle sehen Tabellen und Baum sofort aktualisiert." },
 ];
 
