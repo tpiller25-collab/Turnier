@@ -1,6 +1,7 @@
 "use client";
 
-import { freilosIn, teamName } from "@/lib/turnier/auswertung";
+import { freilosIn, hatErgebnis, teamName } from "@/lib/turnier/auswertung";
+import { starteShow } from "@/lib/turnier/auslosungsshow";
 import { loseRundeAus, schweizerStand } from "@/lib/turnier/schweizer";
 import { fuelleRundeZufaellig } from "@/lib/turnier/testhilfe";
 import type { Turnier } from "@/lib/turnier/types";
@@ -20,6 +21,9 @@ export function SchweizerSteuerung({
   const stand = schweizerStand(turnier);
   if (!stand) return null;
   const { runde, runden, offen, auslosbar, veraltet } = stand;
+  // Bis zum ersten Ergebnis der Runde lässt sich die Show wiederholen
+  const rundeOffen =
+    runde > 0 && !veraltet && turnier.spiele.every((sp) => sp.phase === "ko" || sp.runde !== runde || !hatErgebnis(sp));
   const freilose = Array.from({ length: runde }, (_, i) => ({
     runde: i + 1,
     name: teamName(turnier, freilosIn(turnier, turnier.gruppen[0], i + 1)),
@@ -30,19 +34,31 @@ export function SchweizerSteuerung({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="font-semibold">
-            Schweizer System · Runde {runde} von {runden}
+            Schweizer System · {runde ? `Runde ${runde} von ${runden}` : `${runden} Runden`}
           </div>
           <div>
             {offen > 0
               ? `Noch ${offen} ${offen === 1 ? "Spiel" : "Spiele"} offen${runde < runden ? `, dann wird Runde ${runde + 1} ausgelost` : ""}.`
               : auslosbar
-                ? `Alle Ergebnisse da. Runde ${auslosbar} kann ausgelost werden.`
+                ? runde === 0
+                  ? "Sind alle da? Die Auslosung läuft auf allen Geräten, auf denen das Turnier oder die Live-Ansicht offen ist."
+                  : `Alle Ergebnisse da. Runde ${auslosbar} kann ausgelost werden.`
                 : "Alle Runden sind gespielt."}
           </div>
         </div>
         {bearbeitbar && auslosbar && (
-          <button className={knopf} onClick={() => aendern((t) => loseRundeAus(t, auslosbar))}>
-            Runde {auslosbar} auslosen
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button className="underline" onClick={() => aendern((t) => loseRundeAus(t, auslosbar))}>
+              Ohne Show
+            </button>
+            <button className={knopf} onClick={() => aendern((t) => starteShow(loseRundeAus(t, auslosbar), auslosbar))}>
+              Runde {auslosbar} auslosen
+            </button>
+          </div>
+        )}
+        {bearbeitbar && rundeOffen && (
+          <button className="underline" onClick={() => aendern((t) => starteShow(t, runde))}>
+            Auslosung noch einmal zeigen
           </button>
         )}
       </div>
@@ -51,7 +67,7 @@ export function SchweizerSteuerung({
           <span>Ein früheres Ergebnis wurde geändert. Die Paarungen passen nicht mehr zur Tabelle.</span>
           <button
             className="rounded-lg border border-amber-500 bg-white px-3 py-2 font-semibold hover:bg-amber-50"
-            onClick={() => aendern((t) => loseRundeAus(t, veraltet))}
+            onClick={() => aendern((t) => starteShow(loseRundeAus(t, veraltet), veraltet))}
           >
             Runde {veraltet} neu auslosen
           </button>

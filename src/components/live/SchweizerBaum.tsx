@@ -20,7 +20,7 @@ export function SchweizerBaum({ turnier, jetzt }: { turnier: Turnier; jetzt: num
   const gruppe = turnier.gruppen[0];
   const weiter = anzahlWeiter(turnier);
   const fertig = gruppeAbgeschlossen(turnier, gruppe.id);
-  const aktuelleRunde = schweizerStand(turnier)?.runde ?? 1;
+  const aktuelleRunde = schweizerStand(turnier)?.runde || 1;
 
   const ende = useMemo(() => {
     const tab = tabelle(turnier, gruppe.id);

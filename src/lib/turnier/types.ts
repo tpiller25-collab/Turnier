@@ -98,6 +98,11 @@ export interface Turnier {
   gruppen: Gruppe[];
   spiele: Spiel[];
   einstellungen: Einstellungen;
+  /** Zuletzt gestartete Auslosungsshow. Offene Ansichten spielen sie ab, sobald start neuer wird. */
+  auslosung?: { start: string; runde: ShowRunde };
 }
+
+/** Schweizer Runde oder die erste K.-o.-Runde. */
+export type ShowRunde = number | "ko";
 
 export type StartPunkte = 501 | 301;

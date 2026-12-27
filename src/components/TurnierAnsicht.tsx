@@ -17,6 +17,8 @@ import type { Spiel, Turnier } from "@/lib/turnier/types";
 import { datum, uhrzeit } from "@/lib/format";
 import { SpielZeile, type ErgebnisEingabe } from "./SpielZeile";
 import { TabelleAnsicht } from "./TabelleAnsicht";
+import { AuslosungsShow } from "./show/AuslosungsShow";
+import { KoShowKnopf } from "./show/KoShowKnopf";
 import { SchweizerSteuerung } from "./SchweizerSteuerung";
 import { KoBaum } from "./KoBaum";
 
@@ -61,6 +63,7 @@ export function TurnierAnsicht({ id }: { id: string }) {
 
   return (
     <div className="space-y-5">
+      <AuslosungsShow turnier={turnier} />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="text-sm text-slate-500">
@@ -125,6 +128,9 @@ export function TurnierAnsicht({ id }: { id: string }) {
 
       {(reiter === "spielplan" || reiter === "tabellen") && (
         <SchweizerSteuerung turnier={turnier} bearbeitbar={darfBearbeiten} aendern={aendern} />
+      )}
+      {(reiter === "spielplan" || reiter === "ko") && darfBearbeiten && (
+        <KoShowKnopf turnier={turnier} aendern={aendern} />
       )}
       {reiter === "spielplan" && (
         <Spielplan
