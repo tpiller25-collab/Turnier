@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { teamName, turnierSieger } from "@/lib/turnier/auswertung";
 import type { Turnier } from "@/lib/turnier/types";
-import { Paarung, useLinien } from "./Baum";
+import { Paarung, RundenModus, useLinien } from "./Baum";
 
 /** K.-o.-Baum für die Live-Ansicht, mit Verbindungslinien bis zum Finale. */
 export function LiveKoBaum({ turnier, jetzt, gross = false }: { turnier: Turnier; jetzt: number; gross?: boolean }) {
@@ -42,7 +42,10 @@ export function LiveKoBaum({ turnier, jetzt, gross = false }: { turnier: Turnier
             const finale = runde[0].rundenName === "Finale";
             return (
               <div key={runde[0].id} className="relative flex w-56 flex-1 flex-col">
-                <h3 className={`mb-2 text-xl font-bold ${finale ? "text-messing" : ""}`}>{runde[0].rundenName}</h3>
+                <h3 className={`mb-2 text-xl font-bold ${finale ? "text-messing" : ""}`}>
+                  {runde[0].rundenName}
+                  <RundenModus turnier={turnier} spiel={runde[0]} />
+                </h3>
                 <div className="flex flex-1 flex-col justify-around gap-5">
                   {runde.map((sp) => (
                     <div

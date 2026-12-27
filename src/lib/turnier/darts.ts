@@ -1,20 +1,26 @@
 import { SPORTARTEN } from "./sportarten";
-import type { DartsModus, Format, Spiel, StartPunkte, Turnier } from "./types";
+import type { DartsModus, Spiel, StartPunkte, Turnier } from "./types";
 
 type MitModus = Pick<Turnier, "sportart" | "einstellungen">;
 
-/** Schlüssel einer Runde: "gruppe" oder der K.-o.-Rundenname ("Halbfinale" ...). */
-export function rundenSchluessel(sp: Pick<Spiel, "phase" | "rundenName">): string {
-  return sp.phase === "gruppe" ? "gruppe" : (sp.rundenName ?? "K.-o.");
+const SCHWEIZER = "schweizer:";
+
+/** Schlüssel einer Runde: "gruppe", "schweizer:2" oder der K.-o.-Rundenname ("Halbfinale" ...). */
+export function rundenSchluessel(
+  t: Pick<Turnier, "einstellungen">,
+  sp: Pick<Spiel, "phase" | "rundenName" | "runde">,
+): string {
+  if (sp.phase === "ko") return sp.rundenName ?? "K.-o.";
+  return t.einstellungen.format === "schweizer" ? `${SCHWEIZER}${sp.runde}` : "gruppe";
 }
 
-export function rundenTitel(schluessel: string, format?: Format): string {
-  if (schluessel !== "gruppe") return schluessel;
-  return format === "schweizer" ? "Schweizer Runden" : "Gruppenphase";
+export function rundenTitel(schluessel: string): string {
+  if (schluessel.startsWith(SCHWEIZER)) return `Runde ${schluessel.slice(SCHWEIZER.length)}`;
+  return schluessel === "gruppe" ? "Gruppenphase" : schluessel;
 }
 
 /** Alle Runden eines Turniers in Spielreihenfolge (Gruppenphase zuerst). */
-export function dartsRunden(t: Pick<Turnier, "spiele">): string[] {
+export function dartsRunden(t: Pick<Turnier, "spiele" | "einstellungen">): string[] {
   const sortiert = [...t.spiele].sort(
     (a, b) =>
       (a.phase === "gruppe" ? 0 : 1) - (b.phase === "gruppe" ? 0 : 1) ||
@@ -22,14 +28,17 @@ export function dartsRunden(t: Pick<Turnier, "spiele">): string[] {
       // Spiel um Platz 3 vor dem Finale
       Number(a.rundenName === "Finale") - Number(b.rundenName === "Finale"),
   );
-  return [...new Set(sortiert.map(rundenSchluessel))];
+  return [...new Set(sortiert.map((sp) => rundenSchluessel(t, sp)))];
 }
 
 /** Modus einer Runde, oder null wenn die Sportart kein Darts ist. */
 export function modusFuer(t: MitModus, schluessel: string): DartsModus | null {
   const standard = SPORTARTEN[t.sportart].legsZumSieg;
   if (standard === undefined) return null;
-  const gespeichert = t.einstellungen.dartsModus?.[schluessel] ?? {
+  const modi = t.einstellungen.dartsModus;
+  // Früher galt für alle Schweizer Runden ein gemeinsamer Modus unter "gruppe"
+  const gemeinsam = schluessel.startsWith(SCHWEIZER) ? modi?.gruppe : undefined;
+  const gespeichert = modi?.[schluessel] ?? gemeinsam ?? {
     einheit: "legs" as const,
     zumSieg: t.einstellungen.legsZumSieg ?? standard,
   };
@@ -37,7 +46,7 @@ export function modusFuer(t: MitModus, schluessel: string): DartsModus | null {
 }
 
 export function modusFuerSpiel(t: MitModus, sp: Spiel): DartsModus | null {
-  return modusFuer(t, rundenSchluessel(sp));
+  return modusFuer(t, rundenSchluessel(t, sp));
 }
 
 export function einheitName(m: DartsModus): string {
@@ -53,9 +62,19 @@ export function modusText(m: DartsModus): string {
   return `First to ${m.zumSieg} ${einheitName(m)} (Best of ${m.zumSieg * 2 - 1})`;
 }
 
-/** Kurzform für Spielkarten: "501 · Bo5 Legs" */
+/** Kurzform für Spielkarten: "501 · Bo5 Legs", bei Single Out mit Zusatz. */
 export function modusKurz(m: DartsModus): string {
-  return `${m.startPunkte ? `${m.startPunkte} · ` : ""}Bo${m.zumSieg * 2 - 1} ${mehrzahl(m)}`;
+  return `${m.startPunkte ? `${m.startPunkte} · ` : ""}Bo${m.zumSieg * 2 - 1} ${mehrzahl(m)}${m.out === "single" ? " · Single Out" : ""}`;
+}
+
+/** Was in der Tabelle gezählt wird. Mischen die Runden Legs und Sätze, steht dort beides. */
+export function tabellenEinheit(t: MitModus & Pick<Turnier, "spiele">): { name: string; kurz: string } {
+  const spiele = t.spiele.filter((sp) => sp.phase === "gruppe");
+  const einheiten = new Set(spiele.map((sp) => modusFuerSpiel(t, sp)?.einheit));
+  if (einheiten.size > 1) return { name: "Legs und Sätze", kurz: "L/S" };
+  if (einheiten.has("saetze")) return { name: "Sätze", kurz: "Sätze" };
+  const r = SPORTARTEN[t.sportart];
+  return { name: r.einheit, kurz: r.einheitKurz };
 }
 
 /**
@@ -87,7 +106,7 @@ export function startPunkte(t: MitModus): StartPunkte | null {
 
 /** Startpunkte über alle Runden: eine Zahl, wenn überall gleich, sonst null. */
 export function einheitlicheStartPunkte(t: MitModus & Partial<Pick<Turnier, "spiele">>, runden?: string[]): StartPunkte | null {
-  const liste = runden ?? (t.spiele ? dartsRunden({ spiele: t.spiele }) : []);
+  const liste = runden ?? (t.spiele ? dartsRunden({ spiele: t.spiele, einstellungen: t.einstellungen }) : []);
   if (liste.length === 0) return startPunkte(t);
   const werte = new Set(liste.map((r) => modusFuer(t, r)?.startPunkte));
   return werte.size === 1 ? ([...werte][0] ?? null) : null;

@@ -74,7 +74,7 @@ export interface Einstellungen {
   spielUmPlatz3: boolean;
   /** Nur Darts, ältere Turniere: Legs zum Sieg für alle Runden. */
   legsZumSieg?: number;
-  /** Nur Darts: Modus je Runde, Schlüssel "gruppe" oder der K.-o.-Rundenname. */
+  /** Nur Darts: Modus je Runde, Schlüssel "gruppe", "schweizer:1" (Runde) oder der K.-o.-Rundenname. */
   dartsModus?: Record<string, DartsModus>;
   /** Nur Darts: Startpunktzahl pro Leg (501 oder 301). Fehlt bei älteren Turnieren, dann 501. */
   startPunkte?: StartPunkte;
@@ -84,6 +84,8 @@ export interface DartsModus {
   einheit: "legs" | "saetze";
   /** First to N: so viele Legs bzw. Sätze braucht man zum Sieg. */
   zumSieg: number;
+  /** Womit ein Leg enden darf. Fehlt: Double Out. */
+  out?: "single" | "double";
   /** 501 oder 301 in dieser Runde. Fehlt: Turnier-Einstellung startPunkte. */
   startPunkte?: StartPunkte;
 }

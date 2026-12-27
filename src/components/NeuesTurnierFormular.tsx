@@ -316,7 +316,6 @@ einheitlicheStartPunkte({ sportart, einstellungen: e }, vorschau?.runden ?? [])
           {vorschau ? (
             <DartsModusEditor
               runden={vorschau.runden}
-              format={e.format}
               modus={(r) => modusFuer({ sportart, einstellungen: e }, r)!}
               setzen={(r, m) => setze("dartsModus", { ...e.dartsModus, [r]: m })}
             />
@@ -328,6 +327,8 @@ einheitlicheStartPunkte({ sportart, einstellungen: e }, vorschau?.runden ?? [])
           <p className="text-xs text-slate-500">
             Eingetragen wird nur das Ergebnis, z. B. 3:1 Legs oder 2:0 Sätze. Einen Satz gewinnt, wer zuerst 3 Legs hat. Später unter
             Einstellungen änderbar.
+            {e.format === "schweizer" &&
+              " Nimm in den Schweizer Runden möglichst überall Legs, denn die Tabelle zählt die Differenz über alle Runden zusammen."}
           </p>
         </Abschnitt>
       )}

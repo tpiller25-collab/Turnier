@@ -1,11 +1,10 @@
 "use client";
 
 import { modusText, rundenTitel, START_PUNKTE } from "@/lib/turnier/darts";
-import type { DartsModus, Format, StartPunkte } from "@/lib/turnier/types";
+import type { DartsModus, StartPunkte } from "@/lib/turnier/types";
 
 interface Props {
   runden: string[];
-  format: Format;
   modus: (runde: string) => DartsModus;
   setzen: (runde: string, m: DartsModus) => void;
 }
@@ -14,12 +13,12 @@ const feld =
   "rounded-lg border border-slate-300 bg-white px-2 py-1.5 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200";
 
 /** Pro Runde einstellen: 501 oder 301, First to N Legs oder Sätze. */
-export function DartsModusEditor({ runden, format, modus, setzen }: Props) {
+export function DartsModusEditor({ runden, modus, setzen }: Props) {
   return (
     <div className="divide-y divide-slate-100">
       {runden.map((r) => {
         const m = modus(r);
-        const titel = rundenTitel(r, format);
+        const titel = rundenTitel(r);
         return (
           <div key={r} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
             <span className="w-36 font-medium">{titel}</span>
@@ -55,6 +54,15 @@ export function DartsModusEditor({ runden, format, modus, setzen }: Props) {
             >
               <option value="legs">Legs</option>
               <option value="saetze">Sätze</option>
+            </select>
+            <select
+              aria-label={`${titel}: Double Out oder Single Out`}
+              className={feld}
+              value={m.out ?? "double"}
+              onChange={(ev) => setzen(r, { ...m, out: ev.target.value as DartsModus["out"] })}
+            >
+              <option value="double">Double Out</option>
+              <option value="single">Single Out</option>
             </select>
             <span className="text-xs text-slate-500">
               {modusText(m).replace(/^First to \d+ \S+ /, "")}

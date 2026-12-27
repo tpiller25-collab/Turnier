@@ -3,6 +3,8 @@ import { freilosIn, hatErgebnis, loeseAuf, spielBereit, tabelle, turnierSieger }
 import { spielerAnalyse } from "./analyse";
 import { erstelleTurnier, pruefeEingabe, standardEinstellungen, type TurnierEingabe } from "./generator";
 import { loseRundeAus, maxSchweizerRunden, schweizerSpalten, schweizerStand } from "./schweizer";
+import { dartsRunden, modusFuerSpiel, modusKurz, pruefeErgebnis, rundenTitel, tabellenEinheit } from "./darts";
+import { finishMoeglich } from "./statistik";
 import type { Turnier } from "./types";
 
 function eingabe(anzahl: number, runden = 4, weiter = 8): TurnierEingabe {
@@ -169,5 +171,40 @@ describe("Schweizer System", () => {
           expect([loeseAuf(t, sp.heim), loeseAuf(t, sp.gast)].map((x) => s.bilanzVon.get(x!))).toContain(k.titel);
       }
     }
+  });
+
+  it("erlaubt pro Schweizer Runde einen eigenen Modus mit Single Out", () => {
+    const e = eingabe(13);
+    e.einstellungen.dartsModus = {
+      "schweizer:1": { einheit: "legs", zumSieg: 2, out: "single" },
+      "schweizer:2": { einheit: "saetze", zumSieg: 1 },
+    };
+    const t = erstelleTurnier(e);
+    expect(dartsRunden(t).map((r) => rundenTitel(r)).slice(0, 5)).toEqual([
+      "Runde 1", "Runde 2", "Runde 3", "Runde 4", "Viertelfinale",
+    ]);
+    const spiel = (r: number) => t.spiele.find((sp) => sp.phase === "gruppe" && sp.runde === r)!;
+    expect(modusKurz(modusFuerSpiel(t, spiel(1))!)).toBe("501 · Bo3 Legs · Single Out");
+    expect(pruefeErgebnis(t, spiel(1), 2, 1)).toBeNull();
+    expect(pruefeErgebnis(t, spiel(1), 1, 1)).not.toBeNull();
+    expect(pruefeErgebnis(t, spiel(2), 1, 0)).toBeNull();
+    expect(pruefeErgebnis(t, spiel(3), 3, 2)).toBeNull();
+    expect(tabellenEinheit(t).kurz).toBe("L/S");
+  });
+
+  it("behält den gemeinsamen Modus schon angelegter Turniere", () => {
+    const e = eingabe(13);
+    e.einstellungen.dartsModus = { gruppe: { einheit: "legs", zumSieg: 2 } };
+    const t = erstelleTurnier(e);
+    for (const sp of t.spiele.filter((x) => x.phase === "gruppe")) expect(modusFuerSpiel(t, sp)!.zumSieg).toBe(2);
+  });
+});
+
+describe("Finishes mit Single Out", () => {
+  it("lässt genau die Punktzahlen zu, die drei Darts treffen können", () => {
+    const wuerfe = [0, 25, 50, ...Array.from({ length: 20 }, (_, i) => [i + 1, 2 * (i + 1), 3 * (i + 1)]).flat()];
+    const moeglich = new Set(wuerfe.flatMap((a) => wuerfe.flatMap((b) => wuerfe.map((c) => a + b + c))));
+    for (let n = 1; n <= 181; n++) expect([n, finishMoeglich(n, true)]).toEqual([n, moeglich.has(n)]);
+    expect(finishMoeglich(180)).toBe(false);
   });
 });

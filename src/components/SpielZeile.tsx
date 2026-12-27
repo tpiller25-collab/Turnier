@@ -180,6 +180,7 @@ function SpielZeileInnen({ turnier, spiel, bearbeitbar, jetzt, speichern }: Prop
       {modus && bereit && (
         <DartsStatsZeile
           spiel={spiel}
+          singleOut={modus.out === "single"}
           heimName={heim.name}
           gastName={gast.name}
           bearbeitbar={bearbeitbar}

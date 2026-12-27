@@ -2,7 +2,7 @@
 
 import { anzahlWeiter, gruppeAbgeschlossen, gruppenTitel, tabelle, teamName } from "@/lib/turnier/auswertung";
 import { SPORTARTEN } from "@/lib/turnier/sportarten";
-import { einheitName, modusFuer } from "@/lib/turnier/darts";
+import { tabellenEinheit } from "@/lib/turnier/darts";
 import type { Gruppe, Turnier } from "@/lib/turnier/types";
 import { SpielerName, useSpielerDialog } from "./SpielerDialog";
 
@@ -17,8 +17,7 @@ export function TabelleAnsicht({
 }) {
   const zeilen = tabelle(turnier, gruppe.id);
   const regeln = SPORTARTEN[turnier.sportart];
-  const modus = modusFuer(turnier, "gruppe");
-  const einheit = modus ? einheitName({ ...modus, zumSieg: 2 }) : regeln.einheit;
+  const einheit = tabellenEinheit(turnier);
   const weiter = anzahlWeiter(turnier);
   const fertig = gruppeAbgeschlossen(turnier, gruppe.id);
   // In der Live-Ansicht ist die Tabelle schmal, die Siege stehen dort schon im Baum
@@ -53,7 +52,7 @@ export function TabelleAnsicht({
               <th className={nurBreit} title="Unentschieden">U</th>
             )}
             <th className={nurBreit} title="Niederlagen">N</th>
-            <th className="px-1 text-center" title={einheit}>{einheit === regeln.einheit ? regeln.einheitKurz : einheit}</th>
+            <th className="px-1 text-center" title={einheit.name}>{einheit.kurz}</th>
             <th className="px-1 text-center" title="Differenz">Diff</th>
             {schweizer && (
               <th className="px-1 text-center" title="Buchholz: Punkte aller bisherigen Gegner">BH</th>
@@ -99,7 +98,7 @@ export function TabelleAnsicht({
       </table>
       {schweizer && (
         <p className={`px-3 py-2 ${dunkel ? "text-base leading-5 text-sisal-matt" : "text-xs text-slate-500"}`}>
-          {weiter > 0 && `Die ersten ${weiter} kommen weiter. `}Ein Freilos zählt als Sieg ohne {einheit}. Bei
+          {weiter > 0 && `Die ersten ${weiter} kommen weiter. `}Ein Freilos zählt als Sieg ohne {einheit.name}. Bei
           Punktgleichheit entscheidet die Differenz, dann BH (Punkte aller bisherigen Gegner).
         </p>
       )}
