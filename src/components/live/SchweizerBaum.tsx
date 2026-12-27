@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { anzahlWeiter, gruppeAbgeschlossen, tabelle, teamName } from "@/lib/turnier/auswertung";
 import { bilanzText, folgtAuf, schweizerSpalten, schweizerStand, type Bilanz } from "@/lib/turnier/schweizer";
 import type { Turnier } from "@/lib/turnier/types";
-import { Paarung, useLinien } from "./Baum";
+import { Paarung, RundenModus, useLinien } from "./Baum";
 
 /** Grün für mehr Siege, Rot für mehr Niederlagen, wie die Ringe der Dartscheibe. */
 function bilanzFarbe(b: Bilanz): string {
@@ -62,7 +62,10 @@ export function SchweizerBaum({ turnier, jetzt }: { turnier: Turnier; jetzt: num
           const aktuell = s.runde === aktuelleRunde && !fertig;
           return (
             <div key={s.runde} data-spalte={s.runde} className="relative flex w-52 flex-1 flex-col">
-              <h3 className={`mb-2 text-xl font-bold ${aktuell ? "" : "text-sisal-matt"}`}>Runde {s.runde}</h3>
+              <h3 className={`mb-2 text-xl font-bold ${aktuell ? "" : "text-sisal-matt"}`}>
+                Runde {s.runde}
+                <RundenModus turnier={turnier} spiel={turnier.spiele.find((sp) => sp.phase === "gruppe" && sp.runde === s.runde)} />
+              </h3>
               <div className="flex flex-1 flex-col justify-center gap-3">
                 {s.kaesten.map((k, i) => (
                   <Kasten
@@ -104,6 +107,7 @@ export function SchweizerBaum({ turnier, jetzt }: { turnier: Turnier; jetzt: num
         <div data-spalte="ende" className="relative flex w-48 flex-1 flex-col">
           <h3 className={`mb-2 text-xl font-bold ${fertig ? "" : "text-sisal-matt"}`}>
             {weiter ? `Nach Runde ${spalten.length}` : "Endstand"}
+            {turnier.sportart === "darts" && <span className="block text-base">&nbsp;</span>}
           </h3>
           <div className="flex flex-1 flex-col justify-center gap-3">
             <Kasten key={`weiter:${fertig}`} id="weiter" titel={weiter ? "Weiter" : "Sieger"} farbe="bg-messing text-halle">

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { anzeigeName, hatErgebnis, siegerSeite, spielEnde } from "@/lib/turnier/auswertung";
+import { modusFuerSpiel, modusKurz } from "@/lib/turnier/darts";
 import type { Spiel, Turnier } from "@/lib/turnier/types";
 import { uhrzeit } from "@/lib/format";
 
@@ -56,6 +57,13 @@ export function useLinien(verbindungen: [string, string][]) {
 
 export function laeuftGerade(t: Turnier, sp: Spiel, jetzt: number): boolean {
   return !hatErgebnis(sp) && new Date(sp.beginn).getTime() <= jetzt && jetzt < spielEnde(t, sp);
+}
+
+/** Nur Darts: Spielmodus unter dem Rundennamen, z. B. "501 · Bo3 Legs · Single Out". */
+export function RundenModus({ turnier, spiel }: { turnier: Turnier; spiel: Spiel | undefined }) {
+  const modus = spiel && modusFuerSpiel(turnier, spiel);
+  if (!modus) return null;
+  return <span className="block text-base font-medium leading-5 text-sisal-matt">{modusKurz(modus)}</span>;
 }
 
 /** Zwei Zeilen: Der Sieger liegt auf hellem Grund, offene Spiele zeigen Uhrzeit und Board. */

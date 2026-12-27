@@ -4,19 +4,25 @@ import type { DartsStats, Turnier } from "./types";
 /** Finishes zwischen 2 und 170, die mit drei Darts und Doppel-Out nicht gehen. */
 const UNMOEGLICHE_FINISHES = new Set([159, 162, 163, 165, 166, 168, 169]);
 
-export function finishMoeglich(n: number): boolean {
+/** Bei Single Out geht mehr (bis 180), nur diese Werte schafft man mit drei Darts nicht. */
+const UNMOEGLICH_SINGLE_OUT = new Set([163, 166, 169, 172, 173, 175, 176, 178, 179]);
+
+export function finishMoeglich(n: number, singleOut = false): boolean {
+  if (singleOut) return Number.isInteger(n) && n >= 1 && n <= 180 && !UNMOEGLICH_SINGLE_OUT.has(n);
   return Number.isInteger(n) && n >= 2 && n <= 170 && !UNMOEGLICHE_FINISHES.has(n);
 }
 
 /** Prüft eine Statistik-Eingabe. Liefert eine Fehlermeldung oder null. */
-export function pruefeStats(s: DartsStats): string | null {
+export function pruefeStats(s: DartsStats, singleOut = false): string | null {
   if (s.average != null && !(s.average >= 0 && s.average <= 180))
     return "Der Average liegt zwischen 0 und 180.";
   if (s.hundertachtzig != null && !(Number.isInteger(s.hundertachtzig) && s.hundertachtzig >= 0 && s.hundertachtzig <= 99))
     return "Bitte eine ganze Zahl an 180ern eintragen.";
   for (const f of finishesVon(s))
-    if (!finishMoeglich(f))
-      return `${f} ist kein mögliches Finish (2 bis 170, ohne 159, 162, 163, 165, 166, 168, 169).`;
+    if (!finishMoeglich(f, singleOut))
+      return singleOut
+        ? `${f} ist auch mit Single Out kein mögliches Finish.`
+        : `${f} ist kein mögliches Finish (2 bis 170, ohne 159, 162, 163, 165, 166, 168, 169).`;
   return null;
 }
 

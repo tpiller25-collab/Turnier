@@ -6,6 +6,7 @@ import type { DartsStats, Spiel } from "@/lib/turnier/types";
 
 interface Props {
   spiel: Spiel;
+  singleOut: boolean;
   heimName: string;
   gastName: string;
   bearbeitbar: boolean;
@@ -27,7 +28,7 @@ function alsZahl(s: string): number | null | "fehler" {
   return Number.isFinite(n) ? n : "fehler";
 }
 
-function alsStats(x: Text): DartsStats | string {
+function alsStats(x: Text, singleOut: boolean): DartsStats | string {
   const average = alsZahl(x.average);
   const hundertachtzig = alsZahl(x.hundertachtzig);
   const finishes = leseFinishes(x.finishes);
@@ -40,7 +41,7 @@ function alsStats(x: Text): DartsStats | string {
     finishes,
     highFinish: finishes[0] ?? null,
   };
-  return pruefeStats(s) ?? s;
+  return pruefeStats(s, singleOut) ?? s;
 }
 
 /** Freiwillige Darts-Statistik eines Spiels: Average, 180er, höchstes Finish. */
@@ -54,6 +55,7 @@ export function DartsStatsZeile(props: Props) {
 
 function Innen({
   spiel,
+  singleOut,
   heimName,
   gastName,
   bearbeitbar,
@@ -69,8 +71,8 @@ function Innen({
   if (!bearbeitbar && !vorhanden) return null;
 
   const uebernehmen = (): boolean => {
-    const h = alsStats(heim);
-    const g = alsStats(gast);
+    const h = alsStats(heim, singleOut);
+    const g = alsStats(gast, singleOut);
     if (typeof h === "string" || typeof g === "string") {
       setMeldung(typeof h === "string" ? h : (g as string));
       return false;

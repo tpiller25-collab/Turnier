@@ -318,7 +318,6 @@ function EinstellungenAnsicht({
           <div className="text-sm font-medium">Pro Runde</div>
           <DartsModusEditor
             runden={dartsRunden(turnier)}
-            format={turnier.einstellungen.format}
             modus={(r) => modusFuer(turnier, r)!}
             setzen={(r, m) =>
               aendern((t) => {
