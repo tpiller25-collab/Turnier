@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { speicher } from "@/lib/speicher";
 import { fehlerText } from "@/lib/fehler";
 import { SPORTARTEN, SPORTART_LISTE } from "@/lib/turnier/sportarten";
-import { dartsRunden, modusFuer } from "@/lib/turnier/darts";
+import { dartsRunden, einheitlicheStartPunkte, modusFuer, setzeStartPunkteFuerAlle } from "@/lib/turnier/darts";
 import { DartsModusEditor } from "./DartsModusEditor";
 import { StartPunkteWahl } from "./StartPunkteWahl";
 import {
@@ -262,7 +262,12 @@ export default function NeuesTurnierFormular() {
 
       {regeln.legsZumSieg !== undefined && (
         <Abschnitt titel="Spielmodus">
-          <StartPunkteWahl wert={e.startPunkte ?? 501} setzen={(p) => setze("startPunkte", p)} />
+          <StartPunkteWahl
+            wert={
+einheitlicheStartPunkte({ sportart, einstellungen: e }, vorschau?.runden ?? [])
+            }
+            setzen={(p) => setE((alt) => setzeStartPunkteFuerAlle({ sportart, einstellungen: alt }, p).einstellungen)}
+          />
           <div className="text-sm font-medium">Pro Runde</div>
           {vorschau ? (
             <DartsModusEditor

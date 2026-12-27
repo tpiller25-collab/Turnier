@@ -79,6 +79,8 @@ export interface DartsModus {
   einheit: "legs" | "saetze";
   /** First to N: so viele Legs bzw. Sätze braucht man zum Sieg. */
   zumSieg: number;
+  /** 501 oder 301 in dieser Runde. Fehlt: Turnier-Einstellung startPunkte. */
+  startPunkte?: StartPunkte;
 }
 
 export interface Turnier {
