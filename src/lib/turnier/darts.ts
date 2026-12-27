@@ -1,5 +1,5 @@
 import { SPORTARTEN } from "./sportarten";
-import type { DartsModus, Spiel, Turnier } from "./types";
+import type { DartsModus, Spiel, StartPunkte, Turnier } from "./types";
 
 type MitModus = Pick<Turnier, "sportart" | "einstellungen">;
 
@@ -75,4 +75,12 @@ export function pruefeErgebnis(t: MitModus, sp: Spiel, heim: number, gast: numbe
 /** Standardmodus für neue Darts-Turniere: First to 3 Legs in allen Runden. */
 export function standardModus(): DartsModus {
   return { einheit: "legs", zumSieg: SPORTARTEN.darts.legsZumSieg ?? 3 };
+}
+
+export const START_PUNKTE: StartPunkte[] = [501, 301];
+
+/** Gespielte Startpunktzahl (501 oder 301), oder null wenn kein Darts. */
+export function startPunkte(t: MitModus): StartPunkte | null {
+  if (SPORTARTEN[t.sportart].legsZumSieg === undefined) return null;
+  return t.einstellungen.startPunkte ?? 501;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { startPunkte } from "@/lib/turnier/darts";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { useTurnier } from "@/lib/useTurnier";
@@ -43,7 +44,8 @@ export function AushangAnsicht({ id }: { id: string }) {
       <article className="flex flex-col items-center gap-8 rounded-2xl border border-slate-200 bg-white px-6 py-10 text-center sm:px-12 print:min-h-[250mm] print:justify-center print:border-0 print:p-0">
         <div className="max-w-full">
           <p className="text-slate-500 print:text-lg">
-            {regeln.emoji} {regeln.name} · {datum(turnier.einstellungen.start)}
+            {regeln.emoji} {regeln.name}
+            {startPunkte(turnier) && ` · ${startPunkte(turnier)}`} · {datum(turnier.einstellungen.start)}
           </p>
           <h1 className="mt-2 text-2xl font-bold text-balance hyphens-auto wrap-anywhere sm:text-4xl print:text-5xl">{turnier.name}</h1>
         </div>

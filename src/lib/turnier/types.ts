@@ -71,6 +71,8 @@ export interface Einstellungen {
   legsZumSieg?: number;
   /** Nur Darts: Modus je Runde, Schlüssel "gruppe" oder der K.-o.-Rundenname. */
   dartsModus?: Record<string, DartsModus>;
+  /** Nur Darts: Startpunktzahl pro Leg (501 oder 301). Fehlt bei älteren Turnieren, dann 501. */
+  startPunkte?: StartPunkte;
 }
 
 export interface DartsModus {
@@ -90,3 +92,5 @@ export interface Turnier {
   spiele: Spiel[];
   einstellungen: Einstellungen;
 }
+
+export type StartPunkte = 501 | 301;

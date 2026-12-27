@@ -7,7 +7,7 @@ const SPORTARTEN = [
   { emoji: "🤾", name: "Handball", info: "2-1-0 Punkte · 7m-Werfen", farbe: "from-sky-500/20" },
   { emoji: "🏀", name: "Basketball", info: "Kein Unentschieden · Punkte", farbe: "from-orange-500/20" },
   { emoji: "🏐", name: "Volleyball", info: "Wertung nach Sätzen", farbe: "from-amber-500/20" },
-  { emoji: "🎯", name: "Darts", info: "Spieler statt Teams · Best of Legs", farbe: "from-rose-500/20" },
+  { emoji: "🎯", name: "Darts", info: "501 oder 301 · Legs und Sätze", farbe: "from-rose-500/20" },
 ];
 
 const FUNKTIONEN = [

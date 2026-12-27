@@ -7,6 +7,7 @@ import { fehlerText } from "@/lib/fehler";
 import { SPORTARTEN, SPORTART_LISTE } from "@/lib/turnier/sportarten";
 import { dartsRunden, modusFuer } from "@/lib/turnier/darts";
 import { DartsModusEditor } from "./DartsModusEditor";
+import { StartPunkteWahl } from "./StartPunkteWahl";
 import {
   erstelleTurnier,
   pruefeEingabe,
@@ -75,6 +76,7 @@ export default function NeuesTurnierFormular() {
       // Standardnamen wie "Feld 2" zu "Board 2" umbenennen, eigene Namen behalten
       felder: alt.felder.map((f, i) => (f === `${altOrt} ${i + 1}` ? `${r.ort.einzahl} ${i + 1}` : f)),
       dartsModus: r.legsZumSieg !== undefined ? (alt.dartsModus ?? {}) : undefined,
+      startPunkte: r.legsZumSieg !== undefined ? (alt.startPunkte ?? 501) : undefined,
       spielMinuten: r.spielMinuten,
       pauseMinuten: r.pauseMinuten,
       punkteSieg: r.punkteSieg,
@@ -259,7 +261,9 @@ export default function NeuesTurnierFormular() {
       </Abschnitt>
 
       {regeln.legsZumSieg !== undefined && (
-        <Abschnitt titel="Spielmodus pro Runde">
+        <Abschnitt titel="Spielmodus">
+          <StartPunkteWahl wert={e.startPunkte ?? 501} setzen={(p) => setze("startPunkte", p)} />
+          <div className="text-sm font-medium">Pro Runde</div>
           {vorschau ? (
             <DartsModusEditor
               runden={vorschau.runden}
