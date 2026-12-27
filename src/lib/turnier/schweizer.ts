@@ -1,4 +1,5 @@
 import { freilosIn, gruppenSpiele, hatErgebnis, rundeAusgelost, tabelle } from "./auswertung";
+import { SPORTARTEN } from "./sportarten";
 import type { Gruppe, Spiel, Turnier } from "./types";
 
 export interface Auslosung {
@@ -140,4 +141,91 @@ export function loseRundeAus(t: Turnier, runde: number): Turnier {
     sp.gast = { typ: "team", teamId: gast };
   });
   return t;
+}
+
+export interface Bilanz {
+  siege: number;
+  unentschieden: number;
+  niederlagen: number;
+}
+
+/** Kasten im Schweizer Baum: alle Spiele von Teilnehmern mit derselben Bilanz vor der Runde. */
+export interface BilanzKasten {
+  schluessel: string;
+  /** "1-0", mit Unentschieden "1-1-0". */
+  titel: string;
+  bilanz: Bilanz;
+  /** Leer, solange die Runde nicht ausgelost ist. */
+  spiele: Spiel[];
+  freilos: string | null;
+}
+
+export interface SchweizerSpalte {
+  runde: number;
+  ausgelost: boolean;
+  kaesten: BilanzKasten[];
+  /** Bilanz jedes Teilnehmers vor dieser Runde, z. B. "1-0". */
+  bilanzVon: Map<string, string>;
+}
+
+export function bilanzText(b: Bilanz): string {
+  return b.unentschieden ? `${b.siege}-${b.unentschieden}-${b.niederlagen}` : `${b.siege}-${b.niederlagen}`;
+}
+
+/**
+ * Schweizer Runden als Spalten mit Kästen nach Bilanz (0-0, 1-0, 0-1 ...). Treffen verschiedene
+ * Bilanzen aufeinander, steht das Spiel im Kasten der besseren.
+ */
+export function schweizerSpalten(t: Turnier): SchweizerSpalte[] {
+  const g = t.gruppen[0];
+  const stand = schweizerStand(t);
+  if (!g || !stand) return [];
+  const remisMoeglich = SPORTARTEN[t.sportart].unentschiedenMoeglich;
+  return Array.from({ length: stand.runden }, (_, i) => {
+    const runde = i + 1;
+    const ausgelost = runde <= stand.runde;
+    const kaesten = new Map<string, BilanzKasten>();
+    const kasten = (bilanz: Bilanz) => {
+      const titel = bilanzText(bilanz);
+      let k = kaesten.get(titel);
+      if (!k) {
+        k = { schluessel: `${runde}:${titel}`, titel, bilanz, spiele: [], freilos: null };
+        kaesten.set(titel, k);
+      }
+      return k;
+    };
+    const vorher = new Map(tabelle(t, g.id, runde - 1).map((z) => [z.teamId, z]));
+    const bilanzVon = new Map([...vorher].map(([id, z]) => [id, bilanzText(z)]));
+    if (ausgelost) {
+      for (const sp of rundenSpiele(t, g, runde)) {
+        const [a, b] = teamIds(sp).map((id) => vorher.get(id)!);
+        kasten(a.punkte >= b.punkte ? a : b).spiele.push(sp);
+      }
+      const frei = freilosIn(t, g, runde);
+      if (frei) kasten(vorher.get(frei)!).freilos = frei;
+    } else if (!remisMoeglich) {
+      for (let siege = i; siege >= 0; siege--) kasten({ siege, unentschieden: 0, niederlagen: i - siege });
+    }
+    const p = t.einstellungen;
+    const punkte = (b: Bilanz) =>
+      b.siege * p.punkteSieg + b.unentschieden * p.punkteUnentschieden + b.niederlagen * p.punkteNiederlage;
+    return {
+      runde,
+      ausgelost,
+      bilanzVon,
+      kaesten: [...kaesten.values()].sort(
+        (a, b) => punkte(b.bilanz) - punkte(a.bilanz) || b.bilanz.siege - a.bilanz.siege,
+      ),
+    };
+  });
+}
+
+/** Ob man von einer Bilanz mit genau einem Spiel zur anderen kommt. */
+export function folgtAuf(vorher: Bilanz, nachher: Bilanz): boolean {
+  const d = [
+    nachher.siege - vorher.siege,
+    nachher.unentschieden - vorher.unentschieden,
+    nachher.niederlagen - vorher.niederlagen,
+  ];
+  return d.every((x) => x >= 0) && d[0] + d[1] + d[2] === 1;
 }

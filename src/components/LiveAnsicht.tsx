@@ -7,6 +7,7 @@ import { anzeigeName, freilosIn, hatErgebnis, spielEnde, spielTitel, teamName } 
 import type { Spiel, Turnier } from "@/lib/turnier/types";
 import { uhrzeit } from "@/lib/format";
 import { TabelleAnsicht } from "./TabelleAnsicht";
+import { SchweizerBaum } from "./SchweizerBaum";
 import { KoBaum } from "./KoBaum";
 import { schweizerStand } from "@/lib/turnier/schweizer";
 import { startPunkteText } from "@/lib/turnier/darts";
@@ -36,6 +37,7 @@ export function LiveAnsicht({ id }: { id: string }) {
   const koSichtbar = turnier.spiele.some((sp) => sp.phase === "ko");
 
   const schweizer = schweizerStand(turnier);
+  const schweizerFertig = !!schweizer && schweizer.runde === schweizer.runden && schweizer.offen === 0;
   const freilos =
     schweizer && schweizer.offen > 0
       ? teamName(turnier, freilosIn(turnier, turnier.gruppen[0], schweizer.runde))
@@ -61,6 +63,14 @@ export function LiveAnsicht({ id }: { id: string }) {
         🗓️ Ganzer Spielplan
       </Link>
 
+      {schweizer && (
+        <div className="mb-6 space-y-6">
+          {/* Sobald alle Runden gespielt sind, zählt vor allem die K.-o.-Runde */}
+          {schweizerFertig && koSichtbar && <KoBaum turnier={turnier} dunkel />}
+          <SchweizerBaum turnier={turnier} jetzt={jetzt} />
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_1.2fr]">
         <div className="min-w-0 space-y-6">
           {laufend.length > 0 && (
@@ -82,7 +92,7 @@ export function LiveAnsicht({ id }: { id: string }) {
               Freilos in Runde {schweizer!.runde}: <span className="font-semibold">{freilos}</span>
             </p>
           )}
-          {letzte.length > 0 && (
+          {!schweizer && letzte.length > 0 && (
             <Block titel="Letzte Ergebnisse">
               {letzte.map((sp) => (
                 <LiveSpiel key={sp.id} turnier={turnier} spiel={sp} />
@@ -98,7 +108,7 @@ export function LiveAnsicht({ id }: { id: string }) {
               ))}
             </div>
           )}
-          {koSichtbar && <KoBaum turnier={turnier} dunkel />}
+          {koSichtbar && !schweizerFertig && <KoBaum turnier={turnier} dunkel />}
           {turnier.sportart === "darts" && <BestenlistenAnsicht turnier={turnier} dunkel max={5} />}
         </div>
       </div>

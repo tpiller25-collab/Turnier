@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { freilosIn, hatErgebnis, loeseAuf, spielBereit, tabelle, turnierSieger } from "./auswertung";
 import { spielerAnalyse } from "./analyse";
 import { erstelleTurnier, pruefeEingabe, standardEinstellungen, type TurnierEingabe } from "./generator";
-import { loseRundeAus, maxSchweizerRunden, schweizerStand } from "./schweizer";
+import { loseRundeAus, maxSchweizerRunden, schweizerSpalten, schweizerStand } from "./schweizer";
 import type { Turnier } from "./types";
 
 function eingabe(anzahl: number, runden = 4, weiter = 8): TurnierEingabe {
@@ -149,5 +149,25 @@ describe("Schweizer System", () => {
     expect(pruefeEingabe(eingabe(6, 3, 8))[0]).toContain("höchstens 6");
     expect(pruefeEingabe(eingabe(13, 4, 1))[0]).toContain("mindestens 2");
     expect(pruefeEingabe(eingabe(13, 4, 0))).toEqual([]);
+  });
+
+  it("ordnet jede Paarung und jedes Freilos genau einem Bilanz-Kasten zu", () => {
+    const t = erstelleTurnier(eingabe(13));
+    expect(schweizerSpalten(t).map((s) => s.kaesten.map((k) => k.titel))).toEqual([
+      ["0-0"],
+      ["1-0", "0-1"],
+      ["2-0", "1-1", "0-2"],
+      ["3-0", "2-1", "1-2", "0-3"],
+    ]);
+    spieleSchweizer(t, zufall(11));
+    for (const s of schweizerSpalten(t)) {
+      expect(s.kaesten.flatMap((k) => k.spiele)).toHaveLength(6);
+      expect(s.kaesten.filter((k) => k.freilos)).toHaveLength(1);
+      for (const k of s.kaesten) {
+        expect(k.bilanz.siege + k.bilanz.niederlagen).toBe(s.runde - 1);
+        for (const sp of k.spiele)
+          expect([loeseAuf(t, sp.heim), loeseAuf(t, sp.gast)].map((x) => s.bilanzVon.get(x!))).toContain(k.titel);
+      }
+    }
   });
 });
