@@ -375,6 +375,6 @@ export function standardEinstellungen(sportart: Sportart): Einstellungen {
     punkteUnentschieden: r.punkteUnentschieden,
     punkteNiederlage: r.punkteNiederlage,
     spielUmPlatz3: true,
-    ...(r.legsZumSieg !== undefined ? { dartsModus: {} } : {}),
+    ...(r.legsZumSieg !== undefined ? { dartsModus: {}, startPunkte: 501 as const } : {}),
   };
 }

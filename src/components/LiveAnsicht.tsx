@@ -8,6 +8,7 @@ import type { Spiel, Turnier } from "@/lib/turnier/types";
 import { uhrzeit } from "@/lib/format";
 import { TabelleAnsicht } from "./TabelleAnsicht";
 import { KoBaum } from "./KoBaum";
+import { startPunkte } from "@/lib/turnier/darts";
 import { BestenlistenAnsicht } from "./BestenlistenAnsicht";
 
 /** Anzeige für Bildschirm oder Beamer in der Halle und, über den QR-Code, fürs Handy. Aktualisiert sich selbst. */
@@ -39,6 +40,7 @@ export function LiveAnsicht({ id }: { id: string }) {
         <div className="min-w-0">
           <div className="text-sm text-slate-400">
             {SPORTARTEN[turnier.sportart].emoji} {SPORTARTEN[turnier.sportart].name}
+            {startPunkte(turnier) && ` · ${startPunkte(turnier)}`}
           </div>
           <h1 className="text-2xl font-bold wrap-anywhere sm:text-3xl">{turnier.name}</h1>
         </div>

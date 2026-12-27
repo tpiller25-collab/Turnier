@@ -6,8 +6,9 @@ import { useMemo, useState } from "react";
 import { useJetzt, useKonto, useTurnier } from "@/lib/useTurnier";
 import { speicher } from "@/lib/speicher";
 import { SPORTARTEN } from "@/lib/turnier/sportarten";
-import { dartsRunden, modusFuer } from "@/lib/turnier/darts";
+import { dartsRunden, modusFuer, startPunkte } from "@/lib/turnier/darts";
 import { DartsModusEditor } from "./DartsModusEditor";
+import { StartPunkteWahl } from "./StartPunkteWahl";
 import { BestenlistenAnsicht } from "./BestenlistenAnsicht";
 import { SpielerAnalyseAnsicht } from "./SpielerAnalyseAnsicht";
 import { fortschritt, loeseAuf } from "@/lib/turnier/auswertung";
@@ -62,7 +63,8 @@ export function TurnierAnsicht({ id }: { id: string }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="text-sm text-slate-500">
-            {regeln.emoji} {regeln.name} · {datum(turnier.einstellungen.start)}
+            {regeln.emoji} {regeln.name}
+            {startPunkte(turnier) && ` · ${startPunkte(turnier)}`} · {datum(turnier.einstellungen.start)}
           </div>
           <h1 className="text-2xl font-bold">{turnier.name}</h1>
           <div className="mt-2 flex items-center gap-2 text-sm text-slate-600">
@@ -304,7 +306,17 @@ function EinstellungenAnsicht({
 
       {regeln.legsZumSieg !== undefined && (
         <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="font-semibold">Spielmodus pro Runde</h2>
+          <h2 className="font-semibold">Spielmodus</h2>
+          <StartPunkteWahl
+            wert={startPunkte(turnier) ?? 501}
+            setzen={(p) =>
+              aendern((t) => {
+                t.einstellungen.startPunkte = p;
+                return t;
+              })
+            }
+          />
+          <div className="text-sm font-medium">Pro Runde</div>
           <DartsModusEditor
             runden={dartsRunden(turnier)}
             modus={(r) => modusFuer(turnier, r)!}

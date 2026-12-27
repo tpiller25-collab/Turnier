@@ -8,7 +8,7 @@ import {
   type TurnierEingabe,
 } from "./generator";
 import { anzeigeName, loeseAuf, tabelle, turnierSieger } from "./auswertung";
-import { dartsRunden, modusFuer, pruefeErgebnis } from "./darts";
+import { dartsRunden, modusFuer, pruefeErgebnis, startPunkte } from "./darts";
 import { bestenlisten, finishesVon, leseFinishes, pruefeStats } from "./statistik";
 import { spielerAnalyse } from "./analyse";
 import type { Spiel, Turnier } from "./types";
@@ -393,5 +393,31 @@ describe("Mehrere Finishes und Spieleranalyse", () => {
     expect(anna.rang.average).toEqual({ platz: 1, von: 1 });
     expect(spielerAnalyse(t, id("Ben")).abschneiden).toMatch(/Finalist/);
     expect(spielerAnalyse(t, id("Dennis")).abschneiden).toMatch(/Gruppenphase ausgeschieden/);
+  });
+});
+
+describe("Darts 501 oder 301", () => {
+  it("startet neue Turniere mit 501 und merkt sich 301", () => {
+    const e = standardEinstellungen("darts");
+    expect(e.startPunkte).toBe(501);
+    const t = erstelleTurnier({
+      name: "x",
+      sportart: "darts",
+      teamNamen: ["A", "B"],
+      einstellungen: { ...e, format: "gruppen", gruppenAnzahl: 1, startPunkte: 301 },
+    });
+    expect(startPunkte(t)).toBe(301);
+  });
+
+  it("nimmt bei alten Turnieren 501 an und gilt nur für Darts", () => {
+    const alt = erstelleTurnier({
+      name: "x",
+      sportart: "darts",
+      teamNamen: ["A", "B"],
+      einstellungen: { ...standardEinstellungen("darts"), format: "gruppen", gruppenAnzahl: 1, startPunkte: undefined },
+    });
+    expect(startPunkte(alt)).toBe(501);
+    expect(startPunkte(erstelleTurnier(eingabe(4)))).toBeNull();
+    expect(standardEinstellungen("fussball").startPunkte).toBeUndefined();
   });
 });
