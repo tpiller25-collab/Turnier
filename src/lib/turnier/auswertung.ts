@@ -246,7 +246,9 @@ export function quellenText(t: Turnier, q: Quelle): string {
     case "auslosung":
       return "wird ausgelost";
     case "gruppe":
-      return `${q.platz}. ${gruppenTitel(t, q.gruppeId)}`;
+      return t.einstellungen.format === "schweizer"
+        ? `Platz ${q.platz}`
+        : `${q.platz}. ${gruppenTitel(t, q.gruppeId)}`;
     case "sieger":
     case "verlierer": {
       const sp = t.spiele.find((x) => x.id === q.spielId);
