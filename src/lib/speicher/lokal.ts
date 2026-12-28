@@ -1,3 +1,4 @@
+import { boardEintragen, type BoardDaten } from "../turnier/scoreboard";
 import type { Turnier } from "@/lib/turnier/types";
 import { kurz, type Speicher, type TurnierKurz } from "./typen";
 
@@ -35,6 +36,23 @@ export class LokalerSpeicher implements Speicher {
     const daten = alle();
     daten[t.id] = t;
     schreibe(daten);
+  }
+
+  async aendern(basis: Turnier, neu: Turnier, fn: (t: Turnier) => Turnier) {
+    const aktuell = alle()[basis.id];
+    const t = aktuell && aktuell.geaendertAm !== basis.geaendertAm ? fn(aktuell) : neu;
+    await this.speichern(t);
+    return t;
+  }
+
+  async boardSchreiben(id: string, _code: string | null, spielId: string, daten: BoardDaten) {
+    const t = alle()[id];
+    if (!t) throw new Error("Dieses Turnier gibt es nicht (mehr).");
+    await this.speichern({ ...boardEintragen(t, spielId, daten), geaendertAm: new Date().toISOString() });
+  }
+
+  async boardCode() {
+    return null;
   }
 
   async loeschen(id: string) {

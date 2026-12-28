@@ -83,6 +83,14 @@ export function TurnierAnsicht({ id }: { id: string }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <LinkKopieren />
+          {turnier.sportart === "darts" && darfBearbeiten && (
+            <Link
+              href={`/turnier/${turnier.id}/boards`}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold hover:bg-slate-50"
+            >
+              🎯 Scoreboard
+            </Link>
+          )}
           <Link
             href={`/turnier/${turnier.id}/aushang`}
             className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold hover:bg-slate-50"

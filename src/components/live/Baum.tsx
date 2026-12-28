@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { anzeigeName, hatErgebnis, siegerSeite, spielEnde } from "@/lib/turnier/auswertung";
 import { modusFuerSpiel, modusKurz } from "@/lib/turnier/darts";
+import { liveText } from "@/lib/turnier/scoreboard";
 import type { Spiel, Turnier } from "@/lib/turnier/types";
 import { uhrzeit } from "@/lib/format";
 
@@ -56,7 +57,8 @@ export function useLinien(verbindungen: [string, string][]) {
 }
 
 export function laeuftGerade(t: Turnier, sp: Spiel, jetzt: number): boolean {
-  return !hatErgebnis(sp) && new Date(sp.beginn).getTime() <= jetzt && jetzt < spielEnde(t, sp);
+  if (hatErgebnis(sp)) return false;
+  return !!sp.live || (new Date(sp.beginn).getTime() <= jetzt && jetzt < spielEnde(t, sp));
 }
 
 /** Nur Darts: Spielmodus unter dem Rundennamen, z. B. "501 · Bo3 Legs · Single Out". */
@@ -109,7 +111,7 @@ export function Paarung({
           </span>
         ) : (
           <span className={`shrink-0 ${gross ? "text-lg" : "text-sm"} font-medium tabular-nums ${laeuft ? "text-signal" : "text-sisal-matt"}`}>
-            {seite === "heim" ? (laeuft ? "läuft" : uhrzeit(spiel.beginn)) : turnier.einstellungen.felder[spiel.feld]}
+            {seite === "heim" ? (spiel.live ? `läuft ${liveText(spiel.live)}` : laeuft ? "läuft" : uhrzeit(spiel.beginn)) : turnier.einstellungen.felder[spiel.feld]}
           </span>
         )}
       </div>

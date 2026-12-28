@@ -44,6 +44,19 @@ export interface Spiel {
   /** Nur Darts: freiwillige Statistik pro Spieler. */
   statsHeim?: DartsStats;
   statsGast?: DartsStats;
+  /** Nur Darts: Zwischenstand, solange das Spiel am Scoreboard läuft. */
+  live?: LiveStand | null;
+}
+
+export interface LiveStand {
+  /** Gerät, auf dem gezählt wird. */
+  geraet: string;
+  /** Legs bzw. Sätze, je nach Modus. */
+  heim: number;
+  gast: number;
+  /** Nur bei Sätzen: Legs im laufenden Satz. */
+  legsHeim?: number;
+  legsGast?: number;
 }
 
 export interface DartsStats {
@@ -55,6 +68,31 @@ export interface DartsStats {
   highFinish?: number | null;
   /** Alle notierten Finishes im Spiel, z. B. [121, 104, 100]. */
   finishes?: number[];
+  /** Nur vom Scoreboard: Werte, die sich aus den einzelnen Darts ergeben. */
+  wuerfe?: WurfStats;
+}
+
+/** Nur Summen und Bestwerte, damit sich mehrere Spiele zusammenrechnen lassen. */
+export interface WurfStats {
+  darts: number;
+  punkte: number;
+  /** Die ersten neun Darts jedes Legs. */
+  first9Darts: number;
+  first9Punkte: number;
+  /** Aufnahmen mit 60 bis 99, 100 bis 139 und 140 bis 179 Punkten. */
+  ab60: number;
+  ab100: number;
+  ab140: number;
+  hoechsteAufnahme: number;
+  /** Darts, mit denen das Leg hätte enden können, und wie viele davon trafen. */
+  checkoutDarts: number;
+  checkouts: number;
+  /** Wenigste Darts in einem gewonnenen Leg. */
+  bestesLeg: number | null;
+  triple: number;
+  triple20: number;
+  bull: number;
+  daneben: number;
 }
 
 export interface Einstellungen {

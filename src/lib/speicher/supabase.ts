@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { boardEintragen, type BoardDaten } from "../turnier/scoreboard";
 import type { Turnier } from "@/lib/turnier/types";
 import type { AnmeldeErgebnis, Konto, Speicher, TurnierKurz } from "./typen";
 
@@ -116,6 +117,58 @@ export class SupabaseSpeicher implements Speicher {
       ? await this.client.from("turniere").update(zeile).eq("id", t.id)
       : await this.client.from("turniere").insert({ ...zeile, owner_id });
     if (error) throw error;
+  }
+
+  async aendern(basis: Turnier, neu: Turnier, fn: (t: Turnier) => Turnier) {
+    await this.nutzer();
+    let stand: string = basis.geaendertAm;
+    let t = neu;
+    for (let versuch = 0; versuch < 6; versuch++) {
+      const { data, error } = await this.client
+        .from("turniere")
+        .update({ name: t.name, sportart: t.sportart, daten: t, geaendert_am: t.geaendertAm })
+        .eq("id", t.id)
+        .eq("geaendert_am", stand)
+        .select("id");
+      if (error) throw error;
+      if (data.length) return t;
+      // Ein anderes Gerät war schneller: auf dessen Stand neu anwenden
+      const { data: zeile, error: ladefehler } = await this.client
+        .from("turniere")
+        .select("daten, geaendert_am")
+        .eq("id", t.id)
+        .maybeSingle();
+      if (ladefehler) throw ladefehler;
+      if (!zeile) throw new Error("Dieses Turnier gibt es nicht mehr.");
+      stand = zeile.geaendert_am;
+      t = fn(zeile.daten as Turnier);
+    }
+    throw new Error("Keine Berechtigung, oder zu viele Geräte speichern gleichzeitig. Bitte noch einmal versuchen.");
+  }
+
+  async boardSchreiben(id: string, code: string | null, spielId: string, daten: BoardDaten) {
+    const { error } = await this.client.rpc("board_schreiben", {
+      p_turnier: id,
+      p_code: code ?? "",
+      p_spiel: spielId,
+      p_daten: daten,
+    });
+    if (!error) return;
+    // Solange 0003_board.sql fehlt, kann wenigstens der Ersteller am Board zählen
+    if (error.code !== "PGRST202" || !(await this.darfBearbeiten(id))) throw error;
+    const basis = await this.laden(id);
+    if (!basis) throw new Error("Dieses Turnier gibt es nicht mehr.");
+    const eintragen = (t: Turnier) => ({
+      ...boardEintragen(t, spielId, daten),
+      geaendertAm: new Date().toISOString(),
+    });
+    await this.aendern(basis, eintragen(structuredClone(basis)), eintragen);
+  }
+
+  async boardCode(id: string) {
+    const { data, error } = await this.client.rpc("board_code", { p_turnier: id });
+    if (error) throw error;
+    return data as string;
   }
 
   async loeschen(id: string) {

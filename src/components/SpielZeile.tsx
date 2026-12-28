@@ -4,6 +4,7 @@ import { useState } from "react";
 import { anzeigeName, hatErgebnis, siegerSeite, spielBereit, spielEnde, spielTitel } from "@/lib/turnier/auswertung";
 import { SPORTARTEN } from "@/lib/turnier/sportarten";
 import { einheitName, modusFuerSpiel, modusKurz, pruefeErgebnis } from "@/lib/turnier/darts";
+import { liveText } from "@/lib/turnier/scoreboard";
 import type { Spiel, Turnier } from "@/lib/turnier/types";
 import { uhrzeit } from "@/lib/format";
 import { DartsStatsZeile } from "./DartsStatsZeile";
@@ -47,7 +48,8 @@ function SpielZeileInnen({ turnier, spiel, bearbeitbar, jetzt, speichern }: Prop
   const [meldung, setMeldung] = useState<string | null>(null);
 
   const beginn = new Date(spiel.beginn).getTime();
-  const laeuft = !hatErgebnis(spiel) && jetzt >= beginn && jetzt < spielEnde(turnier, spiel);
+  const laeuft =
+    !hatErgebnis(spiel) && (!!spiel.live || (jetzt >= beginn && jetzt < spielEnde(turnier, spiel)));
   const sieger = siegerSeite(spiel);
   const gleichstand = zahl(h) !== null && zahl(h) === zahl(g);
   const brauchtEntscheidung = spiel.phase === "ko" && gleichstand && regeln.entscheidung !== null;
@@ -138,7 +140,7 @@ function SpielZeileInnen({ turnier, spiel, bearbeitbar, jetzt, speichern }: Prop
         <span className="flex items-center gap-2">
           {laeuft && (
             <span className="flex items-center gap-1 font-semibold text-amber-700">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" /> läuft
+              <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" /> läuft{spiel.live && ` ${liveText(spiel.live)}`}
             </span>
           )}
           {titel}

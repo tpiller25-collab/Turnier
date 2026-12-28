@@ -1,7 +1,7 @@
 "use client";
 
 import { teamName } from "@/lib/turnier/auswertung";
-import { bestenlisten, HIGH_FINISH_AB } from "@/lib/turnier/statistik";
+import { bestenlisten, HIGH_FINISH_AB, QUOTE_AB, type WurfZeile } from "@/lib/turnier/statistik";
 import type { Turnier } from "@/lib/turnier/types";
 import { SpielerName, useSpielerDialog } from "./SpielerDialog";
 
@@ -32,6 +32,40 @@ export function BestenlistenAnsicht({
   const b = bestenlisten(turnier);
   const { zeigen, dialog } = useSpielerDialog(turnier);
   const zahl = (n: number) => n.toLocaleString("de-DE");
+  const wurfListe = (titel: string, icon: string, zeilen: WurfZeile[], wert: (z: WurfZeile) => string, info?: (z: WurfZeile) => string, leer?: string): Liste => ({
+    titel,
+    icon,
+    zeilen: zeilen.map((z) => ({ key: z.teamId, teamId: z.teamId, wert: wert(z), info: info?.(z) })),
+    leer,
+  });
+  // Diese Listen gibt es nur, wenn am Scoreboard gezählt wurde
+  const vomScoreboard: Liste[] = b.first9.length
+    ? [
+        wurfListe("First 9 Average", "🚀", b.first9, (z) =>
+          z.wert.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        ),
+        wurfListe(
+          "Checkout-Quote",
+          "📈",
+          b.checkout,
+          (z) => `${z.wert} %`,
+          (z) => `${z.wuerfe.checkouts} von ${z.wuerfe.checkoutDarts}`,
+          `Zählt ab ${QUOTE_AB} Darts auf ein Finish.`,
+        ),
+        wurfListe("Kürzestes Leg", "⚡", b.bestesLeg, (z) => `${z.wert} Darts`),
+        {
+          titel: "Aufnahmen ab 100",
+          icon: "🔥",
+          zeilen: b.hohe.map((z) => ({
+            key: z.teamId,
+            teamId: z.teamId,
+            wert: String(z.wert),
+            info: `davon ${z.ab140} ab 140`,
+          })),
+          leer: "Noch keine Aufnahme ab 100.",
+        },
+      ]
+    : [];
   const listen: Liste[] = [
     {
       titel: "Bester Average",
@@ -56,6 +90,7 @@ export function BestenlistenAnsicht({
         ? `Noch kein Finish ab ${HIGH_FINISH_AB}. Höchstes bisher: ${b.highFinish[0].highFinish}.`
         : undefined,
     },
+    ...vomScoreboard,
   ];
   const leer = !b.average.length && !b.hundertachtzig.length && !b.highFinish.length;
 
@@ -63,7 +98,7 @@ export function BestenlistenAnsicht({
     return dunkel ? null : (
       <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500">
         Noch keine Statistiken. Im Spielplan bei einem Spiel auf „📊 Statistik“ tippen und Average,
-        180er und höchstes Finish eintragen. Alles ist freiwillig.
+        180er und höchstes Finish eintragen, oder am Scoreboard zählen. Alles ist freiwillig.
       </p>
     );
 

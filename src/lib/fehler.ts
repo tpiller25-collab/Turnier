@@ -5,8 +5,15 @@ export function fehlerText(e: unknown): string {
   const nachricht = f.message ?? (e instanceof Error ? e.message : "");
   const code = f.code ?? "";
 
+  // Bei Funkloch hilft der technische Text (samt Stacktrace) niemandem. Safari meldet "Load failed".
+  if (/failed to fetch|networkerror|load failed/i.test(nachricht)) return "Keine Verbindung. Bitte das Internet prüfen.";
+
   let tipp = "";
-  if (code === "PGRST205" || code === "42P01" || /could not find the table|does not exist/i.test(nachricht))
+  if (code === "PGRST202")
+    tipp = "Das Scoreboard ist in Supabase noch nicht eingerichtet. Bitte 0003_board.sql im SQL Editor ausführen.";
+  else if (/Board-Zugang/.test(nachricht))
+    tipp = "Dieses Gerät hat keinen Zugang zum Board. Bitte den QR-Code am Board neu scannen.";
+  else if (code === "PGRST205" || code === "42P01" || /could not find the table|does not exist/i.test(nachricht))
     tipp = "Die Tabelle „turniere“ fehlt in Supabase. Bitte das SQL aus supabase/migrations im SQL Editor ausführen.";
   else if (/anonymous sign-ins are disabled/i.test(nachricht))
     tipp = "In Supabase unter Authentication → Sign In / Providers „Allow anonymous sign-ins“ einschalten.";
@@ -14,8 +21,6 @@ export function fehlerText(e: unknown): string {
     tipp = "Keine Berechtigung. Nur wer das Turnier angelegt hat, darf es ändern.";
   else if (code === "over_email_send_rate_limit" || /rate limit/i.test(nachricht))
     tipp = "Gerade wurden zu viele E-Mails verschickt. Bitte in ein paar Minuten noch einmal versuchen.";
-  else if (/failed to fetch|networkerror/i.test(nachricht))
-    tipp = "Keine Verbindung zu Supabase. Stimmt NEXT_PUBLIC_SUPABASE_URL?";
   else if (/invalid api key|no api key/i.test(nachricht))
     tipp = "Der Supabase-Schlüssel stimmt nicht. Bitte NEXT_PUBLIC_SUPABASE_ANON_KEY prüfen.";
 

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { Turnier } from "../turnier/types";
 import { SupabaseSpeicher } from "./supabase";
 
 function mitAuth(session: unknown, auth: Record<string, unknown>) {
@@ -46,5 +47,48 @@ describe("SupabaseSpeicher.anmelden", () => {
     const signInWithOtp = vi.fn(async () => ({ error: null }));
     const s = mitAuth(null, { updateUser: vi.fn(), signInWithOtp });
     await expect(s.anmelden("a@b.de", "x")).resolves.toBe("anmeldung");
+  });
+});
+
+describe("SupabaseSpeicher.aendern", () => {
+  /** Nachgebaute Tabelle mit einer Zeile. Vor dem ersten Schreiben kommt ein anderes Gerät dazwischen. */
+  function mitZeile(dazwischen: boolean) {
+    const alt = { id: "t", geaendertAm: "2026-01-01T00:00:00.000Z", board: 0, name: "alt" };
+    const db = { daten: alt as Record<string, unknown>, geaendert_am: alt.geaendertAm };
+    if (dazwischen) {
+      db.daten = { ...alt, board: 1, geaendertAm: "2026-01-01T00:00:05.000Z" };
+      db.geaendert_am = "2026-01-01T00:00:05+00:00";
+    }
+    const from = () => ({
+      update: (zeile: typeof db) => ({
+        eq: () => ({
+          eq: (_s: string, stand: string) => ({
+            select: async () => {
+              if (stand !== db.geaendert_am) return { data: [], error: null };
+              Object.assign(db, { daten: zeile.daten, geaendert_am: zeile.geaendert_am });
+              return { data: [{ id: "t" }], error: null };
+            },
+          }),
+        }),
+      }),
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: structuredClone(db), error: null }) }) }),
+    });
+    const s = mitAuth(anonym, {});
+    Object.assign((s as unknown as { client: object }).client, { from });
+    return { s, db, alt: alt as unknown as Turnier };
+  }
+  const umbenennen = (t: Turnier) => ({ ...t, name: "neu", geaendertAm: "2026-01-01T00:00:09.000Z" });
+
+  it("speichert direkt, wenn niemand dazwischenkam", async () => {
+    const { s, db, alt } = mitZeile(false);
+    const neu = umbenennen(alt);
+    await expect(s.aendern(alt, neu, umbenennen)).resolves.toBe(neu);
+    expect(db.daten).toMatchObject({ name: "neu", board: 0 });
+  });
+
+  it("behält das Ergebnis eines anderen Geräts", async () => {
+    const { s, db, alt } = mitZeile(true);
+    await s.aendern(alt, umbenennen(alt), umbenennen);
+    expect(db.daten).toMatchObject({ name: "neu", board: 1 });
   });
 });
