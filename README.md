@@ -12,6 +12,7 @@ Online-Turnierplaner für Fußball, Handball, Basketball und Volleyball. Teams e
 - **Regeln je Sportart:** Punktevergabe, Spielzeit, Tore/Punkte/Sätze, kein Unentschieden bei Basketball und Volleyball, Elfmeterschießen bzw. 7m-Werfen bei Gleichstand im K.-o.-Spiel
 - **Tabelle:** Punkte, Differenz, mehr erzielte Tore, direkter Vergleich
 - **Live-Ansicht** für Bildschirm oder Beamer in der Halle: laufende und nächste Spiele, letzte Ergebnisse, Tabellen, Turnierbaum
+- **Scoreboard (Darts):** Gerät am Board einchecken, Dart für Dart eintippen; Legs, Ergebnis, Average, 180er und Finishes entstehen automatisch
 - **QR-Code:** druckfertiges A4-Blatt zum Aufhängen; Zuschauer scannen es und landen am Handy direkt in der Live-Ansicht
 
 ## Lokal starten
@@ -34,6 +35,7 @@ npm run build
 1. Projekt auf https://supabase.com anlegen.
 2. Unter *Authentication → Sign In / Providers* **Anonymous Sign-Ins** aktivieren. Jedes Gerät bekommt so automatisch ein Konto; nur wer ein Turnier angelegt hat, darf es bearbeiten. Lesen (z. B. Live-Ansicht) darf jeder mit dem Link.
 3. Den Inhalt von `supabase/migrations/0001_turniere.sql` im SQL-Editor ausführen.
+   Danach ebenso `0002_darts.sql` und `0003_board.sql` (Scoreboard: Zugang für Geräte am Board, ohne Anmeldung, nur für Spielstände).
 4. Unter *Authentication → URL Configuration* die **Site URL** auf die Adresse der App setzen (z. B. `https://turnier-peach.vercel.app`) und unter **Redirect URLs** `https://turnier-peach.vercel.app/**` sowie für lokale Tests `http://localhost:3000/**` eintragen. Sonst führen die Anmeldelinks ins Leere.
 5. `.env.example` nach `.env.local` kopieren und URL und Publishable Key eintragen.
 
@@ -52,4 +54,4 @@ Repository in Vercel importieren und die beiden Variablen `NEXT_PUBLIC_SUPABASE_
 - `src/lib/turnier/` – Turnierlogik ohne UI: Spielplan (`generator.ts`), Tabellen und K.-o.-Auflösung (`auswertung.ts`), Regeln je Sportart (`sportarten.ts`)
 - `src/lib/speicher/` – Speicherung lokal oder in Supabase
 - `src/components/` – Oberfläche (Spielplan, Tabelle, K.-o.-Baum, Live-Ansicht)
-- `src/app/` – Seiten: Start, `/neu`, `/turnier/[id]`, `/turnier/[id]/live`, `/turnier/[id]/aushang`
+- `src/app/` – Seiten: Start, `/neu`, `/turnier/[id]`, `/turnier/[id]/live`, `/turnier/[id]/aushang`, `/turnier/[id]/boards` (QR-Codes fürs Scoreboard), `/turnier/[id]/board` (Scoreboard)

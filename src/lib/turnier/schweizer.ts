@@ -139,6 +139,7 @@ export function loseRundeAus(t: Turnier, runde: number): Turnier {
     const [heim, gast] = heimspiele(a) <= heimspiele(b) ? [a, b] : [b, a];
     sp.heim = { typ: "team", teamId: heim };
     sp.gast = { typ: "team", teamId: gast };
+    delete sp.live;
   });
   return t;
 }

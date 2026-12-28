@@ -7,7 +7,8 @@ import { laeuftGerade } from "./Baum";
 export function BoardKarten({ turnier, jetzt }: { turnier: Turnier; jetzt: number }) {
   const offen = turnier.spiele
     .filter((sp) => !hatErgebnis(sp))
-    .sort((a, b) => a.beginn.localeCompare(b.beginn) || a.feld - b.feld);
+    // Was gerade am Scoreboard gezählt wird, steht vorn
+    .sort((a, b) => Number(!!b.live) - Number(!!a.live) || a.beginn.localeCompare(b.beginn) || a.feld - b.feld);
   const boards = turnier.einstellungen.felder
     .map((name, feld) => ({ name, spiele: offen.filter((sp) => sp.feld === feld) }))
     .filter((b) => b.spiele.length);
@@ -25,9 +26,15 @@ export function BoardKarten({ turnier, jetzt }: { turnier: Turnier; jetzt: numbe
         const laeuft = laeuftGerade(turnier, sp, jetzt);
         const heim = anzeigeName(turnier, sp.heim);
         const gast = anzeigeName(turnier, sp.gast);
-        const spieler = (n: { name: string; fest: boolean }) => (
-          <div className={`truncate text-2xl font-bold leading-7 sm:text-3xl sm:leading-8 ${n.fest ? "" : "font-medium text-sisal-matt"}`}>
-            {n.name}
+        const spieler = (n: { name: string; fest: boolean }, stand?: number, legs?: number) => (
+          <div className="flex items-baseline justify-between gap-3 text-2xl font-bold leading-7 sm:text-3xl sm:leading-8">
+            <span className={`min-w-0 truncate ${n.fest ? "" : "font-medium text-sisal-matt"}`}>{n.name}</span>
+            {stand !== undefined && (
+              <span className="shrink-0 tabular-nums">
+                {stand}
+                {legs !== undefined && <span className="ml-2 text-xl font-medium text-sisal-matt">{legs}</span>}
+              </span>
+            )}
           </div>
         );
         return (
@@ -50,8 +57,8 @@ export function BoardKarten({ turnier, jetzt }: { turnier: Turnier; jetzt: numbe
             </div>
             {heim.fest || gast.fest ? (
               <>
-                {spieler(heim)}
-                {spieler(gast)}
+                {spieler(heim, sp.live?.heim, sp.live?.legsHeim)}
+                {spieler(gast, sp.live?.gast, sp.live?.legsGast)}
               </>
             ) : (
               <div className="py-3 text-2xl font-medium text-sisal-matt">Gegner stehen noch nicht fest</div>

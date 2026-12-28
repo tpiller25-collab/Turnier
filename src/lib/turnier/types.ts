@@ -44,6 +44,19 @@ export interface Spiel {
   /** Nur Darts: freiwillige Statistik pro Spieler. */
   statsHeim?: DartsStats;
   statsGast?: DartsStats;
+  /** Nur Darts: Zwischenstand, solange das Spiel am Scoreboard läuft. */
+  live?: LiveStand | null;
+}
+
+export interface LiveStand {
+  /** Gerät, auf dem gezählt wird. */
+  geraet: string;
+  /** Legs bzw. Sätze, je nach Modus. */
+  heim: number;
+  gast: number;
+  /** Nur bei Sätzen: Legs im laufenden Satz. */
+  legsHeim?: number;
+  legsGast?: number;
 }
 
 export interface DartsStats {

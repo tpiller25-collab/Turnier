@@ -1,3 +1,4 @@
+import type { BoardDaten } from "../turnier/scoreboard";
 import type { Turnier } from "@/lib/turnier/types";
 
 export interface TurnierKurz {
@@ -13,6 +14,16 @@ export interface Speicher {
   liste(): Promise<TurnierKurz[]>;
   laden(id: string): Promise<Turnier | null>;
   speichern(t: Turnier): Promise<void>;
+  /**
+   * Speichert neu, wenn der gespeicherte Stand noch basis ist. Hat inzwischen ein anderes Gerät
+   * gespeichert, wird fn auf dessen Stand angewendet, damit nichts verloren geht.
+   * Liefert den gespeicherten Stand.
+   */
+  aendern(basis: Turnier, neu: Turnier, fn: (t: Turnier) => Turnier): Promise<Turnier>;
+  /** Trägt Daten vom Scoreboard in ein einzelnes Spiel ein. Erlaubt mit Code oder als Ersteller. */
+  boardSchreiben(id: string, code: string | null, spielId: string, daten: BoardDaten): Promise<void>;
+  /** Code, mit dem fremde Geräte am Board zählen dürfen. null, wenn es keinen braucht (lokal). */
+  boardCode(id: string): Promise<string | null>;
   loeschen(id: string): Promise<void>;
   /** Meldet Änderungen am Turnier (auch aus anderen Tabs oder Geräten). */
   beobachten(id: string, rueckruf: (t: Turnier) => void): () => void;
