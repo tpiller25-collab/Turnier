@@ -12,8 +12,8 @@ import {
   turnierSieger,
 } from "./auswertung";
 import { modusFuerSpiel } from "./darts";
-import { bestenlisten, finishesVon, HIGH_FINISH_AB } from "./statistik";
-import type { DartsStats, Spiel, Turnier } from "./types";
+import { bestenlisten, finishesVon, HIGH_FINISH_AB, summiereWuerfe } from "./statistik";
+import type { DartsStats, Spiel, Turnier, WurfStats } from "./types";
 
 export interface AnalyseSpiel {
   spiel: Spiel;
@@ -58,6 +58,8 @@ export interface SpielerAnalyse {
   hundertachtzig: number;
   finishes: number[];
   highFinishes: number;
+  /** Werte vom Scoreboard, null wenn alles von Hand eingetragen wurde. */
+  wuerfe: WurfStats | null;
   rang: { average: Platzierung | null; hundertachtzig: Platzierung | null; highFinish: Platzierung | null };
 }
 
@@ -139,6 +141,7 @@ export function spielerAnalyse(t: Turnier, teamId: string): SpielerAnalyse {
     hundertachtzig: spiele.reduce((n, s) => n + (s.stats?.hundertachtzig ?? 0), 0),
     finishes,
     highFinishes: finishes.filter((f) => f >= HIGH_FINISH_AB).length,
+    wuerfe: summiereWuerfe(spiele.map((s) => s.stats?.wuerfe)),
     rang: {
       average: rang(listen.average, teamId),
       hundertachtzig: rang(listen.hundertachtzig, teamId),

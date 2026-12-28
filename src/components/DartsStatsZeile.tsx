@@ -78,6 +78,9 @@ function Innen({
       return false;
     }
     setMeldung(null);
+    // Werte vom Scoreboard stehen nicht im Formular, sollen aber erhalten bleiben
+    if (spiel.statsHeim?.wuerfe) h.wuerfe = spiel.statsHeim.wuerfe;
+    if (spiel.statsGast?.wuerfe) g.wuerfe = spiel.statsGast.wuerfe;
     if (JSON.stringify(alsText(h)) === JSON.stringify(alsText(spiel.statsHeim)) &&
         JSON.stringify(alsText(g)) === JSON.stringify(alsText(spiel.statsGast)))
       return true;

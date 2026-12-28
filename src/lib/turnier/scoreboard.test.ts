@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { average, boardEintragen, boardErgebnis, boardStand, liveStand, type BoardSpiel, type Dart } from "./scoreboard";
+import { average, boardEintragen, boardErgebnis, boardStand, einDartFinish, liveStand, type BoardSpiel, type Dart } from "./scoreboard";
+import { bestenlisten, checkoutQuote, first9, summiereWuerfe } from "./statistik";
 import type { DartsModus, Turnier } from "./types";
 
 /** "T20 D16 25 Bull 0" */
@@ -38,7 +39,7 @@ describe("boardStand", () => {
     const s = boardStand(spiel(LEG));
     expect(s.legs).toEqual({ heim: 1, gast: 0 });
     expect(s.rest).toEqual({ heim: 501, gast: 501 });
-    expect(s.werte.heim).toEqual({ punkte: 501, darts: 9, hundertachtzig: 2, finishes: [141] });
+    expect(s.werte.heim).toMatchObject({ punkte: 501, darts: 9, hundertachtzig: 2, finishes: [141] });
     expect(average(s.werte.heim)).toBe(167);
     expect(average(s.werte.gast)).toBe(0);
     // Das zweite Leg beginnt der andere
@@ -81,7 +82,7 @@ describe("boardStand", () => {
     const zweites = NULL + LEG;
     const p = spiel(LEG + zweites);
     expect(boardStand(p).sieger).toBe("heim");
-    expect(boardErgebnis(p)).toEqual({
+    expect(boardErgebnis(p)).toMatchObject({
       toreHeim: 2,
       toreGast: 0,
       statsHeim: { average: 167, hundertachtzig: 4, finishes: [141, 141], highFinish: 141 },
@@ -90,6 +91,63 @@ describe("boardStand", () => {
     });
     // Weitere Darts ändern nichts mehr
     expect(boardStand(spiel(LEG + zweites + "20")).legs.heim).toBe(2);
+  });
+
+  it("erfasst First 9, Checkout-Darts, Aufnahmen und Treffer", () => {
+    // 301: 140, 100 (Rest 61), T7 (40), D20 daneben, 20 (Rest 20), D10
+    const p = spiel(`T20 T20 20 0 0 0 T20 20 20 0 25 0 T7 0 20 0 0 0 D10`, { startPunkte: 301 });
+    const w = boardStand(p).werte;
+    expect(w.heim).toEqual({
+      darts: 10,
+      punkte: 301,
+      first9Darts: 9,
+      first9Punkte: 281,
+      ab60: 0,
+      ab100: 1,
+      ab140: 1,
+      hoechsteAufnahme: 140,
+      checkoutDarts: 3,
+      checkouts: 1,
+      bestesLeg: 10,
+      triple: 4,
+      triple20: 3,
+      bull: 0,
+      daneben: 1,
+      hundertachtzig: 0,
+      finishes: [20],
+    });
+    expect(w.gast).toMatchObject({ bull: 1, daneben: 8, bestesLeg: null, checkoutDarts: 0 });
+    expect(first9(w.heim)).toBe(93.67);
+    expect(checkoutQuote(w.heim)).toBe(33);
+  });
+
+  it("rechnet mehrere Spiele zusammen", () => {
+    const a = boardErgebnis(spiel(LEG)).statsHeim!.wuerfe!;
+    const b = { ...a, bestesLeg: null, hoechsteAufnahme: 60, darts: 1 };
+    expect(summiereWuerfe([a, undefined, b])).toMatchObject({ darts: 10, bestesLeg: 9, hoechsteAufnahme: 180, triple20: 14 });
+    expect(summiereWuerfe([undefined])).toBeNull();
+  });
+
+  it("zählt 180er bei den Aufnahmen ab 100 mit", () => {
+    const e = boardErgebnis(spiel(LEG + NULL + LEG));
+    const turnier = {
+      sportart: "darts",
+      teams: [{ id: "h", name: "H" }, { id: "g", name: "G" }],
+      gruppen: [],
+      spiele: [{ id: "s", heim: { typ: "team", teamId: "h" }, gast: { typ: "team", teamId: "g" }, ...e }],
+    } as unknown as Turnier;
+    const b = bestenlisten(turnier);
+    // Je Leg zweimal 180 und das 141er-Finish
+    expect(b.hohe).toMatchObject([{ teamId: "h", wert: 6, ab140: 6 }]);
+    expect(b.bestesLeg).toMatchObject([{ teamId: "h", wert: 9 }]);
+  });
+
+  it("erkennt, wann ein Dart zum Finish reicht", () => {
+    const n = (out: boolean) => Array.from({ length: 180 }, (_, i) => i + 1).filter((r) => einDartFinish(r, out));
+    expect(n(true)).toHaveLength(21);
+    expect(n(false)).toEqual(expect.arrayContaining([1, 25, 50, 57, 60]));
+    expect(n(false)).not.toContain(23);
+    expect(n(false)).not.toContain(59);
   });
 
   it("spielt Sätze als First to 3 Legs mit wechselndem Beginn", () => {

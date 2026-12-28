@@ -4,7 +4,7 @@ import { useState } from "react";
 import { teamName } from "@/lib/turnier/auswertung";
 import { uhrzeit } from "@/lib/format";
 import { spielerAnalyse, type Platzierung } from "@/lib/turnier/analyse";
-import { finishesVon, HIGH_FINISH_AB } from "@/lib/turnier/statistik";
+import { checkoutQuote, finishesVon, first9, HIGH_FINISH_AB } from "@/lib/turnier/statistik";
 import type { Turnier } from "@/lib/turnier/types";
 
 const zahl = (n: number, stellen = 0) =>
@@ -43,6 +43,10 @@ export function SpielerKarte({ turnier, teamId: id }: { turnier: Turnier; teamId
   const a = spielerAnalyse(turnier, id);
   const name = teamName(turnier, id) ?? "";
 
+  const w = a.wuerfe;
+  const f9 = w && first9(w);
+  const quote = w && checkoutQuote(w);
+
   const kacheln: { titel: string; wert: string; info?: string; rang?: Platzierung | null }[] = [
     { titel: "Bilanz", wert: `${a.siege} : ${a.niederlagen}`, info: "Siege : Niederlagen" },
     ...(a.legs.gewonnen + a.legs.verloren > 0
@@ -68,7 +72,35 @@ export function SpielerKarte({ turnier, teamId: id }: { turnier: Turnier; teamId
         : undefined,
       rang: a.rang.highFinish,
     },
+    ...(w
+      ? [
+          { titel: "First 9 Average", wert: f9 === null ? "–" : zahl(f9, 2), info: "erste neun Darts pro Leg" },
+          {
+            titel: "Checkout-Quote",
+            wert: quote === null ? "–" : `${quote} %`,
+            info: `${w.checkouts} von ${w.checkoutDarts} Darts auf ein Finish`,
+          },
+          {
+            titel: "Kürzestes Leg",
+            wert: w.bestesLeg === null ? "–" : `${w.bestesLeg} Darts`,
+            info: w.bestesLeg === null ? "noch kein Leg gewonnen" : undefined,
+          },
+          { titel: "Höchste Aufnahme", wert: String(w.hoechsteAufnahme) },
+        ]
+      : []),
   ];
+  const wuerfe: [string, number][] = w
+    ? [
+        ["60 bis 99", w.ab60],
+        ["100 bis 139", w.ab100],
+        ["140 bis 179", w.ab140],
+        ["Triple", w.triple],
+        ["Triple 20", w.triple20],
+        ["Bull", w.bull],
+        ["Daneben", w.daneben],
+        ["Darts gesamt", w.darts],
+      ]
+    : [];
 
   return (
     <div className="space-y-4">
@@ -95,6 +127,20 @@ export function SpielerKarte({ turnier, teamId: id }: { turnier: Turnier; teamId
           </div>
         ))}
       </div>
+
+      {wuerfe.length > 0 && (
+        <div>
+          <div className="mb-1 text-sm font-medium">Würfe am Scoreboard</div>
+          <dl className="grid grid-cols-2 gap-x-6 text-sm sm:grid-cols-4">
+            {wuerfe.map(([titel, n]) => (
+              <div key={titel} className="flex justify-between gap-2 border-b border-slate-100 py-1.5">
+                <dt className="text-slate-500">{titel}</dt>
+                <dd className="font-semibold tabular-nums">{n}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
 
       {a.finishes.length > 0 && (
         <div>

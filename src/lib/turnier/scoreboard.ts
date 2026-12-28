@@ -1,5 +1,5 @@
 import { hatErgebnis } from "./auswertung";
-import type { DartsModus, DartsStats, LiveStand, Spiel, Turnier } from "./types";
+import type { DartsModus, DartsStats, LiveStand, Spiel, Turnier, WurfStats } from "./types";
 
 export type Seite = "heim" | "gast";
 
@@ -19,9 +19,7 @@ export interface BoardSpiel {
   darts: Dart[];
 }
 
-export interface Werte {
-  punkte: number;
-  darts: number;
+export interface Werte extends WurfStats {
   hundertachtzig: number;
   finishes: number[];
 }
@@ -64,12 +62,40 @@ export function dartText(d: Dart): string {
   return `${["", "D", "T"][d.mal - 1]}${d.feld}`;
 }
 
+/** Ob ein einziger Dart von diesem Rest aus das Leg beenden kann. */
+export function einDartFinish(rest: number, doubleOut: boolean): boolean {
+  const double = rest === 50 || (rest >= 2 && rest <= 40 && rest % 2 === 0);
+  if (doubleOut) return double;
+  return double || (rest >= 1 && rest <= 20) || rest === 25 || (rest <= 60 && rest > 0 && rest % 3 === 0);
+}
+
+function leereWerte(): Werte {
+  return {
+    darts: 0,
+    punkte: 0,
+    first9Darts: 0,
+    first9Punkte: 0,
+    ab60: 0,
+    ab100: 0,
+    ab140: 0,
+    hoechsteAufnahme: 0,
+    checkoutDarts: 0,
+    checkouts: 0,
+    bestesLeg: null,
+    triple: 0,
+    triple20: 0,
+    bull: 0,
+    daneben: 0,
+    hundertachtzig: 0,
+    finishes: [],
+  };
+}
+
 /** Spielt alle Darts nach. Rückgängig heißt einfach: letzten Dart weglassen und neu rechnen. */
 export function boardStand(sp: BoardSpiel): BoardStand {
   const start = sp.modus.startPunkte ?? 501;
   const doubleOut = sp.modus.out !== "single";
   const aufSaetze = sp.modus.einheit === "saetze";
-  const leer = (): Werte => ({ punkte: 0, darts: 0, hundertachtzig: 0, finishes: [] });
 
   const s: BoardStand = {
     rest: { heim: start, gast: start },
@@ -79,17 +105,24 @@ export function boardStand(sp: BoardSpiel): BoardStand {
     beginntLeg: sp.starter,
     aufnahme: [],
     letzte: { heim: null, gast: null },
-    werte: { heim: leer(), gast: leer() },
+    werte: { heim: leereWerte(), gast: leereWerte() },
     ereignis: null,
     sieger: null,
   };
   let beginntSatz = sp.starter;
+  let legDarts: Record<Seite, number> = { heim: 0, gast: 0 };
 
   for (const d of sp.darts) {
     if (s.sieger) break;
     const seite = s.amZug;
+    const w = s.werte[seite];
     s.ereignis = null;
     s.aufnahme.push(d);
+    if (einDartFinish(s.rest[seite], doubleOut)) w.checkoutDarts++;
+    if (d.feld === 0) w.daneben++;
+    if (d.feld === 25) w.bull++;
+    if (d.mal === 3) w.triple++;
+    if (d.mal === 3 && d.feld === 20) w.triple20++;
     const rest = s.rest[seite] - wert(d);
     const aus = rest === 0 && (!doubleOut || d.mal === 2);
     const ueberworfen = !aus && rest < (doubleOut ? 2 : 1);
@@ -99,10 +132,18 @@ export function boardStand(sp: BoardSpiel): BoardStand {
     // Aufnahme zu Ende
     const geworfen = s.aufnahme.reduce((n, x) => n + wert(x), 0);
     const punkte = ueberworfen ? 0 : geworfen;
-    const w = s.werte[seite];
     w.punkte += punkte;
     w.darts += s.aufnahme.length;
+    if (legDarts[seite] < 9) {
+      w.first9Punkte += punkte;
+      w.first9Darts += s.aufnahme.length;
+    }
+    legDarts[seite] += s.aufnahme.length;
+    w.hoechsteAufnahme = Math.max(w.hoechsteAufnahme, punkte);
     if (punkte === 180) w.hundertachtzig++;
+    else if (punkte >= 140) w.ab140++;
+    else if (punkte >= 100) w.ab100++;
+    else if (punkte >= 60) w.ab60++;
     s.letzte[seite] = { darts: s.aufnahme, punkte, ueberworfen };
     s.aufnahme = [];
     s.amZug = andere(seite);
@@ -114,6 +155,9 @@ export function boardStand(sp: BoardSpiel): BoardStand {
 
     // Leg gewonnen
     w.finishes.push(punkte);
+    w.checkouts++;
+    w.bestesLeg = Math.min(w.bestesLeg ?? Infinity, legDarts[seite]);
+    legDarts = { heim: 0, gast: 0 };
     s.legs[seite]++;
     s.ereignis = { typ: "leg", seite, finish: punkte };
     s.beginntLeg = andere(s.beginntLeg);
@@ -136,13 +180,14 @@ export function boardStand(sp: BoardSpiel): BoardStand {
 }
 
 /** 3-Dart-Average, auf zwei Stellen gerundet. */
-export function average(w: Werte): number | null {
+export function average(w: Pick<WurfStats, "punkte" | "darts">): number | null {
   return w.darts ? Math.round((w.punkte / w.darts) * 300) / 100 : null;
 }
 
 function alsStats(w: Werte): DartsStats {
-  const finishes = [...w.finishes].sort((a, b) => b - a);
-  return { average: average(w), hundertachtzig: w.hundertachtzig, finishes, highFinish: finishes[0] ?? null };
+  const { hundertachtzig, finishes: alle, ...wuerfe } = w;
+  const finishes = [...alle].sort((a, b) => b - a);
+  return { average: average(w), hundertachtzig, finishes, highFinish: finishes[0] ?? null, wuerfe };
 }
 
 /** Was ein Board an einem Spiel ändern darf. */

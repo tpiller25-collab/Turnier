@@ -1,5 +1,5 @@
 import { loeseAuf } from "./auswertung";
-import type { DartsStats, Turnier } from "./types";
+import type { DartsStats, Turnier, WurfStats } from "./types";
 
 /** Finishes zwischen 2 und 170, die mit drei Darts und Doppel-Out nicht gehen. */
 const UNMOEGLICHE_FINISHES = new Set([159, 162, 163, 165, 166, 168, 169]);
@@ -44,6 +44,36 @@ export function hatStats(s: DartsStats | undefined): boolean {
   return !!s && (s.average != null || s.hundertachtzig != null || finishesVon(s).length > 0);
 }
 
+/** Rechnet die Wurf-Werte mehrerer Spiele zusammen. null, wenn es keine gibt. */
+export function summiereWuerfe(liste: (WurfStats | undefined)[]): WurfStats | null {
+  const da = liste.filter((w): w is WurfStats => !!w);
+  if (!da.length) return null;
+  return da.reduce((a, b) => {
+    const summe = Object.fromEntries(
+      (Object.keys(a) as (keyof WurfStats)[]).map((k) => [k, (a[k] ?? 0) + (b[k] ?? 0)]),
+    ) as unknown as WurfStats;
+    const legs = [a.bestesLeg, b.bestesLeg].filter((n) => n !== null);
+    return {
+      ...summe,
+      hoechsteAufnahme: Math.max(a.hoechsteAufnahme, b.hoechsteAufnahme),
+      bestesLeg: legs.length ? Math.min(...legs) : null,
+    };
+  });
+}
+
+/** Average der ersten neun Darts jedes Legs. */
+export function first9(w: WurfStats): number | null {
+  return w.first9Darts ? Math.round((w.first9Punkte / w.first9Darts) * 300) / 100 : null;
+}
+
+/** Anteil der Checkout-Darts, die trafen, in ganzen Prozent. */
+export function checkoutQuote(w: WurfStats): number | null {
+  return w.checkoutDarts ? Math.round((w.checkouts / w.checkoutDarts) * 100) : null;
+}
+
+/** Ab so vielen Checkout-Darts zählt die Quote für die Bestenliste, sonst führt ein Glückstreffer. */
+export const QUOTE_AB = 3;
+
 export interface StatistikZeile {
   teamId: string;
   /** Spiele mit eingetragenem Average. */
@@ -55,15 +85,17 @@ export interface StatistikZeile {
   highFinish: number | null;
   /** Alle Finishes im Turnier, absteigend. */
   finishes: number[];
+  /** Zusammengerechnete Werte vom Scoreboard. */
+  wuerfe: WurfStats | null;
 }
 
 /** Sammelt die eingetragenen Statistiken aller Spiele pro Spieler. */
 export function dartsStatistik(t: Turnier): StatistikZeile[] {
-  const zeilen = new Map<string, StatistikZeile & { summe: number }>();
+  const zeilen = new Map<string, StatistikZeile & { summe: number; spielWuerfe: (WurfStats | undefined)[] }>();
   const zeile = (id: string) => {
     let z = zeilen.get(id);
     if (!z) {
-      z = { teamId: id, spieleMitAverage: 0, average: null, besterAverage: null, hundertachtzig: 0, highFinish: null, finishes: [], summe: 0 };
+      z = { teamId: id, spieleMitAverage: 0, average: null, besterAverage: null, hundertachtzig: 0, highFinish: null, finishes: [], wuerfe: null, summe: 0, spielWuerfe: [] };
       zeilen.set(id, z);
     }
     return z;
@@ -82,6 +114,7 @@ export function dartsStatistik(t: Turnier): StatistikZeile[] {
         z.summe += s!.average;
         z.besterAverage = Math.max(z.besterAverage ?? 0, s!.average);
       }
+      z.spielWuerfe.push(s!.wuerfe);
       z.hundertachtzig += s!.hundertachtzig ?? 0;
       for (const f of finishesVon(s)) {
         z.finishes.push(f);
@@ -89,8 +122,9 @@ export function dartsStatistik(t: Turnier): StatistikZeile[] {
       }
     }
   }
-  return [...zeilen.values()].map(({ summe, ...z }) => ({
+  return [...zeilen.values()].map(({ summe, spielWuerfe, ...z }) => ({
     ...z,
+    wuerfe: summiereWuerfe(spielWuerfe),
     finishes: [...z.finishes].sort((a, b) => b - a),
     average: z.spieleMitAverage ? Math.round((summe / z.spieleMitAverage) * 100) / 100 : null,
   }));
@@ -110,13 +144,45 @@ export interface Bestenlisten {
   highFinish: StatistikZeile[];
   /** Alle Finishes ab 100 einzeln, höchste zuerst. */
   highFinishes: FinishEintrag[];
+  /** Nur mit Werten vom Scoreboard. */
+  first9: WurfZeile[];
+  checkout: WurfZeile[];
+  bestesLeg: WurfZeile[];
+  /** Aufnahmen ab 100, die 180er zählen mit. */
+  hohe: (WurfZeile & { ab140: number })[];
+}
+
+export interface WurfZeile {
+  teamId: string;
+  wert: number;
+  wuerfe: WurfStats;
 }
 
 export function bestenlisten(t: Turnier): Bestenlisten {
   const z = dartsStatistik(t);
   const name = (id: string) => t.teams.find((x) => x.id === id)?.name ?? "";
   const nachName = (a: StatistikZeile, b: StatistikZeile) => name(a.teamId).localeCompare(name(b.teamId), "de");
+  const nachWurf = (fn: (w: WurfStats) => number | null, aufsteigend = false): WurfZeile[] =>
+    z
+      .flatMap((x) => {
+        const wert = x.wuerfe && fn(x.wuerfe);
+        return wert === null ? [] : [{ teamId: x.teamId, wert, wuerfe: x.wuerfe! }];
+      })
+      .sort(
+        (a, b) =>
+          (aufsteigend ? a.wert - b.wert : b.wert - a.wert) || name(a.teamId).localeCompare(name(b.teamId), "de"),
+      );
   return {
+    first9: nachWurf(first9),
+    checkout: nachWurf((w) => (w.checkoutDarts >= QUOTE_AB ? checkoutQuote(w) : null)),
+    bestesLeg: nachWurf((w) => w.bestesLeg, true),
+    hohe: z
+      .flatMap((x) => {
+        const ab140 = (x.wuerfe?.ab140 ?? 0) + x.hundertachtzig;
+        const wert = (x.wuerfe?.ab100 ?? 0) + ab140;
+        return x.wuerfe && wert ? [{ teamId: x.teamId, wert, ab140, wuerfe: x.wuerfe }] : [];
+      })
+      .sort((a, b) => b.wert - a.wert || b.ab140 - a.ab140 || name(a.teamId).localeCompare(name(b.teamId), "de")),
     average: z.filter((x) => x.average !== null).sort((a, b) => b.average! - a.average! || nachName(a, b)),
     hundertachtzig: z
       .filter((x) => x.hundertachtzig > 0)

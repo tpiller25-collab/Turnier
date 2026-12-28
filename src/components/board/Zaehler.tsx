@@ -18,6 +18,7 @@ import {
   type Dart,
   type Seite,
 } from "@/lib/turnier/scoreboard";
+import { checkoutQuote, first9 } from "@/lib/turnier/statistik";
 import type { Spiel, Turnier } from "@/lib/turnier/types";
 
 const ZAHLEN = Array.from({ length: 20 }, (_, i) => i + 1);
@@ -326,18 +327,19 @@ function Spielende({
 
   const zeile = (titel: string, w: (s: Seite) => string | number) => (
     <tr className="border-t border-[#38383a]">
-      <td className="w-1/3 py-3 text-2xl font-semibold tabular-nums">{w("heim")}</td>
-      <th className="py-3 text-base font-normal text-[#98989d]">{titel}</th>
-      <td className="w-1/3 py-3 text-2xl font-semibold tabular-nums">{w("gast")}</td>
+      <td className="w-1/3 py-2 text-xl sm:text-2xl font-semibold tabular-nums">{w("heim")}</td>
+      <th className="py-2 text-sm sm:text-base font-normal text-[#98989d]">{titel}</th>
+      <td className="w-1/3 py-2 text-xl sm:text-2xl font-semibold tabular-nums">{w("gast")}</td>
     </tr>
   );
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex min-h-full max-w-xl flex-col justify-center gap-6 p-6 text-center">
+    <div className="flex h-full flex-col text-center">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto flex min-h-full max-w-xl flex-col justify-center gap-4 p-6 pb-2">
         <div>
           <p className="text-xl text-[#98989d]">Sieg für</p>
-          <h1 className="text-5xl font-semibold tracking-tight wrap-anywhere sm:text-7xl">{name[stand.sieger!]}</h1>
+          <h1 className="text-4xl font-semibold tracking-tight wrap-anywhere sm:text-6xl">{name[stand.sieger!]}</h1>
         </div>
         <table className="w-full table-fixed">
           <thead>
@@ -351,10 +353,22 @@ function Spielende({
           </thead>
           <tbody>
             {zeile("Average", (s) => alsAverage(average(stand.werte[s])))}
+            {zeile("First 9", (s) => alsAverage(first9(stand.werte[s])))}
+            {zeile("Checkout", (s) => {
+              const w = stand.werte[s];
+              return w.checkoutDarts ? `${checkoutQuote(w)} %` : "–";
+            })}
+            {zeile("Höchste Aufnahme", (s) => stand.werte[s].hoechsteAufnahme)}
+            {zeile("Aufnahmen ab 100", (s) => stand.werte[s].ab100 + stand.werte[s].ab140 + stand.werte[s].hundertachtzig)}
             {zeile("180er", (s) => stand.werte[s].hundertachtzig)}
             {zeile("Höchstes Finish", (s) => Math.max(0, ...stand.werte[s].finishes) || "–")}
+            {zeile("Kürzestes Leg", (s) => (stand.werte[s].bestesLeg ? `${stand.werte[s].bestesLeg} Darts` : "–"))}
           </tbody>
         </table>
+      </div>
+      </div>
+      {/* Bleibt immer sichtbar, damit niemand das Speichern übersieht */}
+      <div className="mx-auto w-full max-w-xl space-y-3 px-6 pb-4 pt-2">
         {status === "fehler" && (
           <p className="rounded-2xl bg-[#3a2a00] p-4 text-[#ffd60a]">
             Noch nicht gespeichert. Das Spiel ist auf diesem Gerät gesichert. {fehler}
