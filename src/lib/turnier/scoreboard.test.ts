@@ -158,8 +158,27 @@ describe("boardStand", () => {
     expect(s.legs).toEqual({ heim: 0, gast: 0 });
     expect(s.ereignis?.typ).toBe("satz");
     expect(s.amZug).toBe("gast");
-    expect(liveStand(p, "x")).toEqual({ geraet: "x", heim: 1, gast: 0, legsHeim: 0, legsGast: 0 });
+    expect(liveStand(p, "x")).toEqual({
+      geraet: "x", heim: 1, gast: 0, legsHeim: 0, legsGast: 0, restHeim: 501, restGast: 501, amZug: "gast",
+    });
     expect(boardStand(spiel(satz + NULL + LEG + LEG + NULL + LEG, { einheit: "saetze" })).sieger).toBe("heim");
+  });
+});
+
+describe("liveStand", () => {
+  const live = (w: string) => liveStand(spiel(w), "x");
+
+  it("zeigt die Restpunkte und ändert sich erst mit der fertigen Aufnahme", () => {
+    expect(live("")).toEqual({ geraet: "x", heim: 0, gast: 0, restHeim: 501, restGast: 501, amZug: "heim" });
+    expect(live("T20 T20")).toEqual(live(""));
+    expect(live("T20 T20 20")).toMatchObject({ restHeim: 361, restGast: 501, amZug: "gast" });
+    expect(live("T20 T20 20 5 1")).toEqual(live("T20 T20 20"));
+    expect(live("T20 T20 20 5 1 20")).toMatchObject({ restHeim: 361, restGast: 475, amZug: "heim" });
+  });
+
+  it("lässt den Rest beim Überwerfen stehen und beginnt nach dem Leg von vorn", () => {
+    expect(live(`T20 T20 T20 ${NULL}T20 T20 T20 ${NULL}T20 T20 T20`)).toMatchObject({ restHeim: 141, amZug: "gast" });
+    expect(live(LEG)).toMatchObject({ heim: 1, gast: 0, restHeim: 501, restGast: 501, amZug: "gast" });
   });
 });
 
