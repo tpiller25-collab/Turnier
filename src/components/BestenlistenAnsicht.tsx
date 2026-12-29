@@ -1,7 +1,7 @@
 "use client";
 
 import { teamName } from "@/lib/turnier/auswertung";
-import { bestenlisten, HIGH_FINISH_AB, QUOTE_AB, type WurfZeile } from "@/lib/turnier/statistik";
+import { bestenlisten, HIGH_FINISH_AB, QUOTE_AB, type AufnahmenZeile, type WurfZeile } from "@/lib/turnier/statistik";
 import type { Turnier } from "@/lib/turnier/types";
 import { SpielerName, useSpielerDialog } from "./SpielerDialog";
 
@@ -18,6 +18,10 @@ interface Liste {
   zeilen: Eintrag[];
   leer?: string;
 }
+
+const LISTE_180 = "Meiste 180er";
+const KARTE_DUNKEL = "rounded-lg bg-tafel px-4 py-3 ring-1 ring-tafel-hell";
+const KARTE_HELL = "rounded-xl border border-slate-200 bg-white p-4";
 
 /** Bestenlisten eines Darts-Turniers: Average, 180er, höchstes Finish. */
 export function BestenlistenAnsicht({
@@ -53,17 +57,6 @@ export function BestenlistenAnsicht({
           `Zählt ab ${QUOTE_AB} Darts auf ein Finish.`,
         ),
         wurfListe("Kürzestes Leg", "⚡", b.bestesLeg, (z) => `${z.wert} Darts`),
-        {
-          titel: "Aufnahmen ab 100",
-          icon: "🔥",
-          zeilen: b.hohe.map((z) => ({
-            key: z.teamId,
-            teamId: z.teamId,
-            wert: String(z.wert),
-            info: `davon ${z.ab140} ab 140`,
-          })),
-          leer: "Noch keine Aufnahme ab 100.",
-        },
       ]
     : [];
   const listen: Liste[] = [
@@ -78,7 +71,7 @@ export function BestenlistenAnsicht({
       })),
     },
     {
-      titel: "Meiste 180er",
+      titel: LISTE_180,
       icon: "💯",
       zeilen: b.hundertachtzig.map((z) => ({ key: z.teamId, teamId: z.teamId, wert: String(z.hundertachtzig) })),
     },
@@ -92,6 +85,8 @@ export function BestenlistenAnsicht({
     },
     ...vomScoreboard,
   ];
+  // Am Bildschirm ist wenig Platz: Dort steht die Tabelle anstelle der 180er-Liste
+  const mitTabelle = b.aufnahmen.length > 0;
   const leer = !b.average.length && !b.hundertachtzig.length && !b.highFinish.length;
 
   if (leer)
@@ -104,11 +99,11 @@ export function BestenlistenAnsicht({
 
   return (
     <div className={`grid gap-4 ${dunkel ? "lg:grid-cols-3" : "md:grid-cols-3"}`}>
-      {listen.map((l) => (
-        <section
-          key={l.titel}
-          className={dunkel ? "rounded-lg bg-tafel px-4 py-3 ring-1 ring-tafel-hell" : "rounded-xl border border-slate-200 bg-white p-4"}
-        >
+      {mitTabelle && !dunkel && <Aufnahmen turnier={turnier} zeilen={b.aufnahmen} zeigen={zeigen} />}
+      {listen.map((l) => mitTabelle && dunkel && l.titel === LISTE_180 ? (
+        <Aufnahmen key={l.titel} turnier={turnier} zeilen={b.aufnahmen.slice(0, max)} zeigen={zeigen} dunkel />
+      ) : (
+        <section key={l.titel} className={dunkel ? KARTE_DUNKEL : KARTE_HELL}>
           <h3 className={dunkel ? "mb-1 text-xl font-bold" : "mb-2 font-semibold"}>
             {!dunkel && `${l.icon} `}
             {l.titel}
@@ -139,5 +134,58 @@ export function BestenlistenAnsicht({
       ))}
       {dialog}
     </div>
+  );
+}
+
+/** 60er, 100er, 140er und 180er je Spieler, sortiert nach den höchsten Aufnahmen. */
+function Aufnahmen({
+  turnier,
+  zeilen,
+  zeigen,
+  dunkel = false,
+}: {
+  turnier: Turnier;
+  zeilen: AufnahmenZeile[];
+  zeigen: (teamId: string) => void;
+  dunkel?: boolean;
+}) {
+  const matt = dunkel ? "text-sisal-matt" : "text-slate-400";
+  const zelle = "w-11 py-0.5 text-right tabular-nums sm:w-14";
+  return (
+    <section className={dunkel ? KARTE_DUNKEL : `${KARTE_HELL} col-span-full`}>
+      <h3 className={dunkel ? "mb-1 text-xl font-bold" : "font-semibold"}>{!dunkel && "🔥 "}Hohe Aufnahmen</h3>
+      {!dunkel && (
+        <p className="mb-2 text-xs text-slate-500">
+          60+ heißt 60 bis 99 Punkte mit drei Darts, 100+ heißt 100 bis 139, 140+ heißt 140 bis 179. Gezählt wird am
+          Scoreboard.
+        </p>
+      )}
+      <table className={`w-full table-fixed ${dunkel ? "text-lg" : "text-sm"}`}>
+        <thead className={matt}>
+          <tr>
+            <th className="text-left font-normal">Spieler</th>
+            {["60+", "100+", "140+", "180"].map((s) => (
+              <th key={s} className={`${zelle} font-normal`}>
+                {s}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {zeilen.map((z) => (
+            <tr key={z.teamId} className={dunkel ? "" : "border-t border-slate-100"}>
+              <td className="truncate pr-2">
+                <SpielerName name={teamName(turnier, z.teamId) ?? ""} zeigen={() => zeigen(z.teamId)} dunkel={dunkel} />
+              </td>
+              {[z.ab60, z.ab100, z.ab140, z.hundertachtzig].map((n, i) => (
+                <td key={i} className={`${zelle} ${n ? "font-semibold" : matt}`}>
+                  {n ?? "–"}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }

@@ -94,6 +94,7 @@ export function SpielerKarte({ turnier, teamId: id }: { turnier: Turnier; teamId
         ["60 bis 99", w.ab60],
         ["100 bis 139", w.ab100],
         ["140 bis 179", w.ab140],
+        ["180", a.hundertachtzig],
         ["Triple", w.triple],
         ["Triple 20", w.triple20],
         ["Bull", w.bull],

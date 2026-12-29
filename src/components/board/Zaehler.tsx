@@ -385,7 +385,9 @@ function Spielende({
               return w.checkoutDarts ? `${checkoutQuote(w)} %` : "–";
             })}
             {zeile("Höchste Aufnahme", (s) => stand.werte[s].hoechsteAufnahme)}
-            {zeile("Aufnahmen ab 100", (s) => stand.werte[s].ab100 + stand.werte[s].ab140 + stand.werte[s].hundertachtzig)}
+            {zeile("60+", (s) => stand.werte[s].ab60)}
+            {zeile("100+", (s) => stand.werte[s].ab100)}
+            {zeile("140+", (s) => stand.werte[s].ab140)}
             {zeile("180er", (s) => stand.werte[s].hundertachtzig)}
             {zeile("Höchstes Finish", (s) => Math.max(0, ...stand.werte[s].finishes) || "–")}
             {zeile("Kürzestes Leg", (s) => (stand.werte[s].bestesLeg ? `${stand.werte[s].bestesLeg} Darts` : "–"))}
