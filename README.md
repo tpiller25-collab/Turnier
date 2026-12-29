@@ -12,7 +12,7 @@ Online-Turnierplaner für Fußball, Handball, Basketball und Volleyball. Teams e
 - **Regeln je Sportart:** Punktevergabe, Spielzeit, Tore/Punkte/Sätze, kein Unentschieden bei Basketball und Volleyball, Elfmeterschießen bzw. 7m-Werfen bei Gleichstand im K.-o.-Spiel
 - **Tabelle:** Punkte, Differenz, mehr erzielte Tore, direkter Vergleich
 - **Live-Ansicht** für Bildschirm oder Beamer in der Halle: laufende und nächste Spiele, letzte Ergebnisse, Tabellen, Turnierbaum
-- **Scoreboard (Darts):** Gerät am Board einchecken, Dart für Dart eintippen; Legs, Ergebnis, Average, First 9, Checkout-Quote, 180er, Finishes und weitere Statistiken entstehen automatisch
+- **Scoreboard (Darts):** Gerät am Board einchecken, Dart für Dart eintippen; empfohlener Checkout-Weg und Checkout-Tabelle passend zu Single oder Double Out; Legs, Ergebnis, Average, First 9, Checkout-Quote, 180er, Finishes und weitere Statistiken entstehen automatisch
 - **QR-Code:** druckfertiges A4-Blatt zum Aufhängen; Zuschauer scannen es und landen am Handy direkt in der Live-Ansicht
 
 ## Lokal starten
