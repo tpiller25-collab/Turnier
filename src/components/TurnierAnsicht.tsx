@@ -11,7 +11,7 @@ import { DartsModusEditor } from "./DartsModusEditor";
 import { StartPunkteWahl } from "./StartPunkteWahl";
 import { BestenlistenAnsicht } from "./BestenlistenAnsicht";
 import { SpielerAnalyseAnsicht } from "./SpielerAnalyseAnsicht";
-import { fortschritt, loeseAuf } from "@/lib/turnier/auswertung";
+import { fortschritt, loeseAuf, turnierSieger } from "@/lib/turnier/auswertung";
 import { erstelleSpielplan } from "@/lib/turnier/generator";
 import type { Spiel, Turnier } from "@/lib/turnier/types";
 import { datum, uhrzeit } from "@/lib/format";
@@ -20,10 +20,11 @@ import { TabelleAnsicht } from "./TabelleAnsicht";
 import { AuslosungsShow } from "./show/AuslosungsShow";
 import { KoShowKnopf } from "./show/KoShowKnopf";
 import { SchweizerSteuerung } from "./SchweizerSteuerung";
+import { EndstandAnsicht } from "./EndstandAnsicht";
 import { KoBaum } from "./KoBaum";
 import { PlatzierungsSteuerung } from "./PlatzierungsSteuerung";
 
-type Reiter = "spielplan" | "tabellen" | "ko" | "statistik" | "einstellungen";
+type Reiter = "endstand" | "spielplan" | "tabellen" | "ko" | "statistik" | "einstellungen";
 
 export function TurnierAnsicht({ id }: { id: string }) {
   const { turnier, status, darfBearbeiten, fehler, aendern } = useTurnier(id);
@@ -56,6 +57,7 @@ export function TurnierAnsicht({ id }: { id: string }) {
 
   const reiterListe: { wert: Reiter; name: string }[] = [
     { wert: "spielplan", name: "Spielplan" },
+    ...(turnierSieger(turnier) ? [{ wert: "endstand" as const, name: "🏆 Endstand" }] : []),
     ...(hatGruppen ? [{ wert: "tabellen" as const, name: turnier.einstellungen.format === "schweizer" ? "Tabelle" : "Tabellen" }] : []),
     ...(hatKo ? [{ wert: "ko" as const, name: "K.-o.-Runde" }] : []),
     ...(turnier.sportart === "darts" ? [{ wert: "statistik" as const, name: "Statistik" }] : []),
@@ -149,6 +151,7 @@ export function TurnierAnsicht({ id }: { id: string }) {
           speichern={speichereErgebnis}
         />
       )}
+      {reiter === "endstand" && <EndstandAnsicht turnier={turnier} />}
       {reiter === "tabellen" && (
         <div className={`grid gap-4 ${turnier.gruppen.length > 1 ? "md:grid-cols-2" : "max-w-2xl"}`}>
           {turnier.gruppen.map((g) => (

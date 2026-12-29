@@ -11,6 +11,7 @@ import { startPunkteText } from "@/lib/turnier/darts";
 import { schweizerStand } from "@/lib/turnier/schweizer";
 import { AuslosungsShow } from "../show/AuslosungsShow";
 import { BestenlistenAnsicht } from "../BestenlistenAnsicht";
+import { EndstandAnsicht } from "../EndstandAnsicht";
 import { TabelleAnsicht } from "../TabelleAnsicht";
 import { Paarung } from "./Baum";
 import { BoardKarten } from "./BoardKarten";
@@ -72,6 +73,8 @@ function Inhalt({ turnier, jetzt }: { turnier: Turnier; jetzt: number }) {
         </Link>
 
         <BoardKarten turnier={turnier} jetzt={jetzt} />
+
+        <EndstandAnsicht turnier={turnier} dunkel />
 
         {schweizer ? (
           <>
