@@ -1,17 +1,11 @@
-import { anzeigeName, hatErgebnis, spielTitel } from "@/lib/turnier/auswertung";
+import { anzeigeName, boardKarten, spielTitel } from "@/lib/turnier/auswertung";
 import type { Spiel, Turnier } from "@/lib/turnier/types";
 import { uhrzeit } from "@/lib/format";
 import { laeuftGerade } from "./Baum";
 
 /** Pro Board (Feld) das laufende oder nächste Spiel groß, darunter das danach. */
 export function BoardKarten({ turnier, jetzt }: { turnier: Turnier; jetzt: number }) {
-  const offen = turnier.spiele
-    .filter((sp) => !hatErgebnis(sp))
-    // Was gerade am Scoreboard gezählt wird, steht vorn
-    .sort((a, b) => Number(!!b.live) - Number(!!a.live) || a.beginn.localeCompare(b.beginn) || a.feld - b.feld);
-  const boards = turnier.einstellungen.felder
-    .map((name, feld) => ({ name, spiele: offen.filter((sp) => sp.feld === feld) }))
-    .filter((b) => b.spiele.length);
+  const boards = boardKarten(turnier);
   if (!boards.length) return null;
 
   const kurz = (sp: Spiel) => {
@@ -22,7 +16,7 @@ export function BoardKarten({ turnier, jetzt }: { turnier: Turnier; jetzt: numbe
 
   return (
     <section className="grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))]">
-      {boards.map(({ name, spiele: [sp, danach] }) => {
+      {boards.map(({ name, spiel: sp, danach }) => {
         const laeuft = laeuftGerade(turnier, sp, jetzt);
         const heim = anzeigeName(turnier, sp.heim);
         const gast = anzeigeName(turnier, sp.gast);
@@ -57,7 +51,7 @@ export function BoardKarten({ turnier, jetzt }: { turnier: Turnier; jetzt: numbe
         );
         return (
           <article
-            key={name}
+            key={sp.id}
             className={`flex flex-col rounded-lg bg-tafel px-4 py-3 ring-1 ${laeuft ? "ring-2 ring-signal" : "ring-tafel-hell"}`}
           >
             <div className="mb-1 flex items-baseline justify-between gap-3 text-lg font-semibold">

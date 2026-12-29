@@ -13,5 +13,5 @@ export function speicher(): Speicher {
   return instanz;
 }
 
-export type { AnmeldeErgebnis, Konto, Speicher, TurnierKurz } from "./typen";
+export type { AnmeldeErgebnis, Bilder, Konto, Speicher, TurnierKurz } from "./typen";
 export { kurz } from "./typen";

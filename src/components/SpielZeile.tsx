@@ -10,7 +10,7 @@ import { uhrzeit } from "@/lib/format";
 import { DartsStatsZeile } from "./DartsStatsZeile";
 
 export type ErgebnisEingabe = Partial<
-  Pick<Spiel, "toreHeim" | "toreGast" | "entscheidungHeim" | "entscheidungGast" | "statsHeim" | "statsGast">
+  Pick<Spiel, "toreHeim" | "toreGast" | "entscheidungHeim" | "entscheidungGast" | "statsHeim" | "statsGast" | "feld">
 >;
 
 interface Props {
@@ -135,7 +135,24 @@ function SpielZeileInnen({ turnier, spiel, bearbeitbar, jetzt, speichern }: Prop
     >
       <div className="mb-1 flex items-center justify-between text-xs text-slate-500">
         <span>
-          {uhrzeit(spiel.beginn)} · {turnier.einstellungen.felder[spiel.feld] ?? `${regeln.ort.einzahl} ${spiel.feld + 1}`}
+          {uhrzeit(spiel.beginn)} ·{" "}
+          {/* Läuft das Spiel am Scoreboard, bestimmt das Gerät dort, an welchem Board es steht */}
+          {bearbeitbar && !hatErgebnis(spiel) && !spiel.live && turnier.einstellungen.felder.length > 1 ? (
+            <select
+              aria-label={`${regeln.ort.einzahl} für ${heim.name} gegen ${gast.name}`}
+              className="rounded border border-slate-300 bg-white px-1 py-0.5"
+              value={spiel.feld}
+              onChange={(ev) => speichern(spiel.id, { feld: Number(ev.target.value) })}
+            >
+              {turnier.einstellungen.felder.map((name, i) => (
+                <option key={i} value={i}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            (turnier.einstellungen.felder[spiel.feld] ?? `${regeln.ort.einzahl} ${spiel.feld + 1}`)
+          )}
         </span>
         <span className="flex items-center gap-2">
           {laeuft && (

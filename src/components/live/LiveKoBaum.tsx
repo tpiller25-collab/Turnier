@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo } from "react";
-import { teamName, turnierSieger } from "@/lib/turnier/auswertung";
 import { platzierungsSpiele } from "@/lib/turnier/platzierung";
 import type { Turnier } from "@/lib/turnier/types";
 import { Paarung, RundenModus, useLinien } from "./Baum";
@@ -27,16 +26,9 @@ export function LiveKoBaum({ turnier, jetzt, gross = false }: { turnier: Turnier
     )
     .filter((r) => r.length);
   const platzierung = platzierungsSpiele(turnier);
-  const sieger = teamName(turnier, turnierSieger(turnier));
 
   return (
     <section>
-      {sieger && (
-        <div className="mb-5 animate-aufdecken rounded-lg bg-messing px-5 py-3 text-halle">
-          <div className="text-lg font-semibold leading-tight">Turniersieger</div>
-          <div className="text-4xl font-bold leading-none wrap-anywhere sm:text-6xl">{sieger}</div>
-        </div>
-      )}
       <div className="overflow-x-auto p-0.5 pb-2">
         <div ref={flaeche} className="relative flex min-w-max gap-8 xl:gap-12">
           {bild}

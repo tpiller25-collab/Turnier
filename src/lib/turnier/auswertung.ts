@@ -278,6 +278,21 @@ export function spielEnde(t: Turnier, sp: Spiel): number {
   return new Date(sp.beginn).getTime() + t.einstellungen.spielMinuten * 60_000;
 }
 
+/**
+ * Karten für die Live-Ansicht: pro Board das laufende oder nächste Spiel und das danach.
+ * Laufen am selben Board mehrere Spiele am Scoreboard, bekommt jedes eine eigene Karte.
+ */
+export function boardKarten(t: Turnier): { name: string; spiel: Spiel; danach: Spiel | undefined }[] {
+  const offen = t.spiele.filter((sp) => !hatErgebnis(sp)).sort((a, b) => a.beginn.localeCompare(b.beginn));
+  return t.einstellungen.felder.flatMap((name, feld) => {
+    const hier = offen.filter((sp) => sp.feld === feld);
+    const live = hier.filter((sp) => sp.live);
+    const wartend = hier.filter((sp) => !sp.live);
+    const vorn = live.length ? live : wartend.splice(0, 1);
+    return vorn.map((spiel, i) => ({ name, spiel, danach: i === vorn.length - 1 ? wartend[0] : undefined }));
+  });
+}
+
 export interface Fortschritt {
   gespielt: number;
   gesamt: number;

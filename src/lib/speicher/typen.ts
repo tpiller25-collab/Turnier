@@ -8,6 +8,9 @@ export interface TurnierKurz {
   geaendertAm: string;
 }
 
+/** Bilder als data-URL, Schlüssel ist die Team-ID. */
+export type Bilder = Record<string, string>;
+
 /** Ablage für Turniere. Lokal im Browser oder in Supabase. */
 export interface Speicher {
   readonly art: "lokal" | "supabase";
@@ -24,6 +27,10 @@ export interface Speicher {
   boardSchreiben(id: string, code: string | null, spielId: string, daten: BoardDaten): Promise<void>;
   /** Code, mit dem fremde Geräte am Board zählen dürfen. null, wenn es keinen braucht (lokal). */
   boardCode(id: string): Promise<string | null>;
+  /** Bilder der Teilnehmer, unter eigener ID (Turnier.bilder.id). */
+  bilderLaden(id: string): Promise<Bilder>;
+  bilderSpeichern(id: string, bilder: Bilder): Promise<void>;
+  /** Löscht das Turnier samt Bildern. */
   loeschen(id: string): Promise<void>;
   /** Meldet Änderungen am Turnier (auch aus anderen Tabs oder Geräten). */
   beobachten(id: string, rueckruf: (t: Turnier) => void): () => void;
