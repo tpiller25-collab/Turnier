@@ -26,13 +26,31 @@ export function BoardKarten({ turnier, jetzt }: { turnier: Turnier; jetzt: numbe
         const laeuft = laeuftGerade(turnier, sp, jetzt);
         const heim = anzeigeName(turnier, sp.heim);
         const gast = anzeigeName(turnier, sp.gast);
-        const spieler = (n: { name: string; fest: boolean }, stand?: number, legs?: number) => (
-          <div className="flex items-baseline justify-between gap-3 text-2xl font-bold leading-7 sm:text-3xl sm:leading-8">
-            <span className={`min-w-0 truncate ${n.fest ? "" : "font-medium text-sisal-matt"}`}>{n.name}</span>
+        const live = sp.live;
+        const mitPunkten = live?.restHeim !== undefined;
+        const spieler = (
+          n: { name: string; fest: boolean },
+          seite: "heim" | "gast",
+          stand?: number,
+          legs?: number,
+          rest?: number,
+        ) => (
+          <div className="flex items-center justify-between gap-3 text-2xl font-bold leading-7 sm:text-3xl sm:leading-8">
+            <span className="flex min-w-0 flex-1 items-center gap-2">
+              <span className={`truncate ${n.fest ? "" : "font-medium text-sisal-matt"}`}>{n.name}</span>
+              {live?.amZug === seite && (
+                <span role="img" aria-label="wirft gerade" className="h-2.5 w-2.5 shrink-0 rounded-full bg-signal" />
+              )}
+            </span>
             {stand !== undefined && (
-              <span className="shrink-0 tabular-nums">
+              <span className={`shrink-0 tabular-nums ${mitPunkten ? "min-w-10 text-center" : ""}`}>
                 {stand}
                 {legs !== undefined && <span className="ml-2 text-xl font-medium text-sisal-matt">{legs}</span>}
+              </span>
+            )}
+            {rest !== undefined && (
+              <span data-rest={seite} className="w-20 shrink-0 text-right text-5xl leading-none tabular-nums sm:w-24 sm:text-6xl">
+                {rest}
               </span>
             )}
           </div>
@@ -57,8 +75,14 @@ export function BoardKarten({ turnier, jetzt }: { turnier: Turnier; jetzt: numbe
             </div>
             {heim.fest || gast.fest ? (
               <>
-                {spieler(heim, sp.live?.heim, sp.live?.legsHeim)}
-                {spieler(gast, sp.live?.gast, sp.live?.legsGast)}
+                {mitPunkten && (
+                  <div className="flex justify-end gap-3 text-base leading-5 text-sisal-matt">
+                    <span className="min-w-10 text-center">{live?.legsHeim !== undefined ? "Sätze, Legs" : "Legs"}</span>
+                    <span className="w-20 text-right sm:w-24">Rest</span>
+                  </div>
+                )}
+                {spieler(heim, "heim", live?.heim, live?.legsHeim, live?.restHeim)}
+                {spieler(gast, "gast", live?.gast, live?.legsGast, live?.restGast)}
               </>
             ) : (
               <div className="py-3 text-2xl font-medium text-sisal-matt">Gegner stehen noch nicht fest</div>
