@@ -30,6 +30,8 @@ export interface Spiel {
   runde: number;
   /** Anzeigename der K.-o.-Runde, z. B. "Halbfinale". */
   rundenName?: string;
+  /** Nur Platzierungsspiele: bester Platz, um den es geht. Sie gehören nicht zum K.-o.-Baum. */
+  platz?: number;
   /** Nummer des Spiels innerhalb der K.-o.-Runde, für die Anordnung im Baum. */
   position?: number;
   heim: Quelle;

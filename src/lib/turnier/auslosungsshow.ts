@@ -38,7 +38,7 @@ export function showDaten(t: Turnier, runde: ShowRunde): Show | null {
   let hinweis: string;
 
   if (runde === "ko") {
-    const ko = t.spiele.filter((sp) => sp.phase === "ko");
+    const ko = t.spiele.filter((sp) => sp.phase === "ko" && sp.platz === undefined);
     const erste = Math.min(...ko.map((sp) => sp.runde));
     spiele = ko.filter((sp) => sp.runde === erste).sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
     // Mit Freilos steigt man erst in einer späteren Runde ein

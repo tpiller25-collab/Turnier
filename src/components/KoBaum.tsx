@@ -1,10 +1,11 @@
 import { anzeigeName, hatErgebnis, siegerSeite, turnierSieger, teamName } from "@/lib/turnier/auswertung";
+import { platzierungsSpiele } from "@/lib/turnier/platzierung";
 import type { Spiel, Turnier } from "@/lib/turnier/types";
 import { uhrzeit } from "@/lib/format";
 
-/** Turnierbaum: eine Spalte pro K.-o.-Runde, Spiel um Platz 3 darunter. */
+/** Turnierbaum: eine Spalte pro K.-o.-Runde, Spiel um Platz 3 und Platzierungsspiele darunter. */
 export function KoBaum({ turnier }: { turnier: Turnier }) {
-  const ko = turnier.spiele.filter((sp) => sp.phase === "ko");
+  const ko = turnier.spiele.filter((sp) => sp.phase === "ko" && sp.platz === undefined);
   if (!ko.length) return null;
   const hauptrunden = [...new Set(ko.map((sp) => sp.runde))]
     .sort((a, b) => a - b)
@@ -15,6 +16,7 @@ export function KoBaum({ turnier }: { turnier: Turnier }) {
     )
     .filter((r) => r.length);
   const platz3 = ko.find((sp) => sp.rundenName === "Spiel um Platz 3");
+  const platzierung = platzierungsSpiele(turnier);
   const sieger = teamName(turnier, turnierSieger(turnier));
 
   return (
@@ -49,6 +51,19 @@ export function KoBaum({ turnier }: { turnier: Turnier }) {
           </h3>
           <SpielBox turnier={turnier} spiel={platz3} />
         </div>
+      )}
+      {platzierung.length > 0 && (
+        <section>
+          <h2 className="mb-2 font-semibold">Platzierungsspiele</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {platzierung.map((sp) => (
+              <div key={sp.id} className="min-w-0">
+                <h3 className="mb-2 text-sm font-semibold text-slate-600">{sp.rundenName}</h3>
+                <SpielBox turnier={turnier} spiel={sp} />
+              </div>
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );
