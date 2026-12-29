@@ -164,6 +164,13 @@ function abschneiden(
     const r = letztes.spiel.rundenName;
     if (r === "Finale") return letztes.gewonnen ? "Turniersieger 🏆" : "Finalist, Platz 2 🥈";
     if (r === "Spiel um Platz 3") return letztes.gewonnen ? "Platz 3 🥉" : "Platz 4";
+    if (letztes.spiel.platz !== undefined) {
+      if (r?.startsWith("Spiel um")) return `Platz ${letztes.spiel.platz + (letztes.gewonnen ? 0 : 1)}`;
+      const { platz } = letztes.spiel;
+      // Platz 5 bis 8: Auch die Verlierer spielen weiter. Sonst (letzte drei) ist nur der Sieger noch dabei.
+      if (platz === 5) return `Spielt noch um Platz ${letztes.gewonnen ? 5 : 7}`;
+      return letztes.gewonnen ? `Spielt noch um Platz ${platz - 1}` : `Platz ${platz + 1}`;
+    }
     if (!letztes.gewonnen) return `Aus im ${r}`;
     return "Noch im Turnier, weiter in der K.-o.-Runde";
   }

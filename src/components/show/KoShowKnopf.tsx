@@ -12,7 +12,7 @@ export function KoShowKnopf({
   turnier: Turnier;
   aendern: (fn: (t: Turnier) => Turnier) => Promise<void>;
 }) {
-  if (turnier.spiele.some((sp) => sp.phase === "ko" && hatErgebnis(sp))) return null;
+  if (turnier.spiele.some((sp) => sp.phase === "ko" && sp.platz === undefined && hatErgebnis(sp))) return null;
   const show = showDaten(turnier, "ko");
   if (!show) return null;
   return (

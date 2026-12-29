@@ -21,6 +21,7 @@ import { AuslosungsShow } from "./show/AuslosungsShow";
 import { KoShowKnopf } from "./show/KoShowKnopf";
 import { SchweizerSteuerung } from "./SchweizerSteuerung";
 import { KoBaum } from "./KoBaum";
+import { PlatzierungsSteuerung } from "./PlatzierungsSteuerung";
 
 type Reiter = "spielplan" | "tabellen" | "ko" | "statistik" | "einstellungen";
 
@@ -155,6 +156,7 @@ export function TurnierAnsicht({ id }: { id: string }) {
           ))}
         </div>
       )}
+      {reiter === "ko" && darfBearbeiten && <PlatzierungsSteuerung turnier={turnier} aendern={aendern} />}
       {reiter === "ko" && <KoBaum turnier={turnier} />}
       {reiter === "statistik" && (
         <div className="space-y-6">

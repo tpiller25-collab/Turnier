@@ -5,11 +5,15 @@ type MitModus = Pick<Turnier, "sportart" | "einstellungen">;
 
 const SCHWEIZER = "schweizer:";
 
+/** Alle Platzierungsspiele teilen sich einen Modus. */
+export const PLATZIERUNG = "Platzierungsspiele";
+
 /** Schlüssel einer Runde: "gruppe", "schweizer:2" oder der K.-o.-Rundenname ("Halbfinale" ...). */
 export function rundenSchluessel(
   t: Pick<Turnier, "einstellungen">,
-  sp: Pick<Spiel, "phase" | "rundenName" | "runde">,
+  sp: Pick<Spiel, "phase" | "rundenName" | "runde" | "platz">,
 ): string {
+  if (sp.platz !== undefined) return PLATZIERUNG;
   if (sp.phase === "ko") return sp.rundenName ?? "K.-o.";
   return t.einstellungen.format === "schweizer" ? `${SCHWEIZER}${sp.runde}` : "gruppe";
 }
@@ -24,6 +28,8 @@ export function dartsRunden(t: Pick<Turnier, "spiele" | "einstellungen">): strin
   const sortiert = [...t.spiele].sort(
     (a, b) =>
       (a.phase === "gruppe" ? 0 : 1) - (b.phase === "gruppe" ? 0 : 1) ||
+      // Platzierungsspiele ans Ende
+      Number(a.platz !== undefined) - Number(b.platz !== undefined) ||
       a.runde - b.runde ||
       // Spiel um Platz 3 vor dem Finale
       Number(a.rundenName === "Finale") - Number(b.rundenName === "Finale"),
