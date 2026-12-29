@@ -164,7 +164,7 @@ describe("boardStand", () => {
     expect(summiereWuerfe([undefined])).toBeNull();
   });
 
-  it("zählt 180er bei den Aufnahmen ab 100 mit", () => {
+  it("listet 60er, 100er, 140er und 180er je Spieler", () => {
     const e = boardErgebnis(spiel(LEG + NULL + LEG));
     const turnier = {
       sportart: "darts",
@@ -174,7 +174,13 @@ describe("boardStand", () => {
     } as unknown as Turnier;
     const b = bestenlisten(turnier);
     // Je Leg zweimal 180 und das 141er-Finish
-    expect(b.hohe).toMatchObject([{ teamId: "h", wert: 6, ab140: 6 }]);
+    expect(b.aufnahmen).toEqual([
+      { teamId: "h", ab60: 0, ab100: 0, ab140: 2, hundertachtzig: 4 },
+      { teamId: "g", ab60: 0, ab100: 0, ab140: 0, hundertachtzig: 0 },
+    ]);
+    // Nur von Hand eingetragene 180er: ohne Scoreboard keine Tabelle
+    const vonHand = { ...turnier, spiele: [{ ...turnier.spiele[0], statsHeim: { hundertachtzig: 2 }, statsGast: undefined }] };
+    expect(bestenlisten(vonHand as Turnier).aufnahmen).toEqual([]);
     expect(b.bestesLeg).toMatchObject([{ teamId: "h", wert: 9 }]);
   });
 

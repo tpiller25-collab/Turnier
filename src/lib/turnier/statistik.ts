@@ -148,8 +148,18 @@ export interface Bestenlisten {
   first9: WurfZeile[];
   checkout: WurfZeile[];
   bestesLeg: WurfZeile[];
-  /** Aufnahmen ab 100, die 180er zählen mit. */
-  hohe: (WurfZeile & { ab140: number })[];
+  /** Hohe Aufnahmen je Spieler, leer ohne Werte vom Scoreboard. */
+  aufnahmen: AufnahmenZeile[];
+}
+
+/** Jede Aufnahme zählt nur in ihrer höchsten Stufe: 60 bis 99, 100 bis 139, 140 bis 179, 180. */
+export interface AufnahmenZeile {
+  teamId: string;
+  /** null, wenn für den Spieler nur 180er von Hand eingetragen sind. */
+  ab60: number | null;
+  ab100: number | null;
+  ab140: number | null;
+  hundertachtzig: number;
 }
 
 export interface WurfZeile {
@@ -176,13 +186,25 @@ export function bestenlisten(t: Turnier): Bestenlisten {
     first9: nachWurf(first9),
     checkout: nachWurf((w) => (w.checkoutDarts >= QUOTE_AB ? checkoutQuote(w) : null)),
     bestesLeg: nachWurf((w) => w.bestesLeg, true),
-    hohe: z
-      .flatMap((x) => {
-        const ab140 = (x.wuerfe?.ab140 ?? 0) + x.hundertachtzig;
-        const wert = (x.wuerfe?.ab100 ?? 0) + ab140;
-        return x.wuerfe && wert ? [{ teamId: x.teamId, wert, ab140, wuerfe: x.wuerfe }] : [];
-      })
-      .sort((a, b) => b.wert - a.wert || b.ab140 - a.ab140 || name(a.teamId).localeCompare(name(b.teamId), "de")),
+    aufnahmen: z.some((x) => x.wuerfe)
+      ? z
+          .filter((x) => x.wuerfe || x.hundertachtzig > 0)
+          .map((x) => ({
+            teamId: x.teamId,
+            ab60: x.wuerfe?.ab60 ?? null,
+            ab100: x.wuerfe?.ab100 ?? null,
+            ab140: x.wuerfe?.ab140 ?? null,
+            hundertachtzig: x.hundertachtzig,
+          }))
+          .sort(
+            (a, b) =>
+              b.hundertachtzig - a.hundertachtzig ||
+              (b.ab140 ?? 0) - (a.ab140 ?? 0) ||
+              (b.ab100 ?? 0) - (a.ab100 ?? 0) ||
+              (b.ab60 ?? 0) - (a.ab60 ?? 0) ||
+              name(a.teamId).localeCompare(name(b.teamId), "de"),
+          )
+      : [],
     average: z.filter((x) => x.average !== null).sort((a, b) => b.average! - a.average! || nachName(a, b)),
     hundertachtzig: z
       .filter((x) => x.hundertachtzig > 0)
