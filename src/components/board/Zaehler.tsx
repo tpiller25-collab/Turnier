@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { merkeBoardSpiel } from "@/lib/board";
 import { fehlerText } from "@/lib/fehler";
 import { hatErgebnis, loeseAuf, spielTitel, teamName } from "@/lib/turnier/auswertung";
+import { checkoutWeg, wegText } from "@/lib/turnier/checkout";
 import { modusKurz } from "@/lib/turnier/darts";
 import {
   average,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/turnier/scoreboard";
 import { checkoutQuote, first9 } from "@/lib/turnier/statistik";
 import type { Spiel, Turnier } from "@/lib/turnier/types";
+import { CheckoutTabelle } from "./CheckoutTabelle";
 
 const ZAHLEN = Array.from({ length: 20 }, (_, i) => i + 1);
 const FELD_ART = [
@@ -99,6 +101,7 @@ export function Zaehler({
 }) {
   const [partie, setPartie] = useState(anfang);
   const [mal, setMal] = useState<Dart["mal"]>(1);
+  const [tabelle, setTabelle] = useState(false);
   const stand = boardStand(partie);
   const name: Record<Seite, string> = {
     heim: teamName(turnier, partie.heimId) ?? "?",
@@ -155,6 +158,8 @@ export function Zaehler({
 
   const aufSaetze = partie.modus.einheit === "saetze";
   const geworfen = stand.aufnahme.reduce((n, d) => n + wert(d), 0);
+  const rest = stand.rest[stand.amZug];
+  const weg = checkoutWeg(rest, 3 - stand.aufnahme.length, partie);
   const e = stand.ereignis;
   const meldung =
     e?.typ === "ueberworfen"
@@ -209,6 +214,9 @@ export function Zaehler({
           <span className="min-w-0 truncate">
             {spielTitel(turnier, spiel)} · {modusKurz(partie.modus)}
           </span>
+          <button onClick={() => setTabelle(true)} className="-mx-2 px-2 py-1 text-base text-[#409cff] sm:text-lg">
+            Checkouts
+          </button>
         </header>
         {offline && (
           <p className="rounded-2xl bg-[#3a2a00] px-4 py-2 text-sm text-[#ffd60a]">
@@ -222,24 +230,39 @@ export function Zaehler({
         <div className="flex items-stretch gap-2 sm:gap-3" aria-live="polite">
           {meldung ? (
             <div
-              className={`flex h-14 flex-1 [@media(max-height:450px)]:h-11 [@media(max-height:450px)]:text-xl items-center justify-center truncate rounded-2xl px-3 text-lg font-semibold sm:h-20 sm:text-2xl ${
+              className={`flex h-14 min-w-0 flex-1 [@media(max-height:450px)]:h-11 flex-col items-center justify-center overflow-hidden rounded-2xl px-3 font-semibold ${
+                weg ? "text-sm leading-tight sm:text-lg" : "text-lg sm:text-2xl"
+              } sm:h-20 ${
                 e!.typ === "ueberworfen" ? "bg-[#3b1210] text-[#ff9f97]" : "bg-[#12381f] text-[#30d158]"
               }`}
             >
-              {meldung}
+              <span className="max-w-full truncate">{meldung}</span>
+              {weg && (
+                <span className="text-base leading-tight text-white sm:text-xl">
+                  {name[stand.amZug]}: {wegText(weg)}
+                </span>
+              )}
             </div>
           ) : (
             <>
-              {[0, 1, 2].map((i) => (
-                <div
-                  key={i}
-                  className={`grid h-14 flex-1 [@media(max-height:450px)]:h-11 [@media(max-height:450px)]:text-xl place-items-center rounded-2xl text-2xl font-semibold tabular-nums sm:h-20 sm:text-4xl ${
-                    stand.aufnahme[i] ? "bg-[#2c2c2e]" : "bg-[#1c1c1e] text-[#48484a]"
-                  }`}
-                >
-                  {stand.aufnahme[i] ? dartText(stand.aufnahme[i]) : "·"}
-                </div>
-              ))}
+              {[0, 1, 2].map((i) => {
+                const tipp = weg?.[i - stand.aufnahme.length];
+                return (
+                  <div
+                    key={i}
+                    data-tipp={tipp ? dartText(tipp) : undefined}
+                    className={`grid h-14 flex-1 [@media(max-height:450px)]:h-11 [@media(max-height:450px)]:text-xl place-items-center rounded-2xl text-2xl font-semibold tabular-nums sm:h-20 sm:text-4xl ${
+                      stand.aufnahme[i]
+                        ? "bg-[#2c2c2e]"
+                        : tipp
+                          ? "border-2 border-dashed border-[#1f8a3b] text-[#30d158]"
+                          : "bg-[#1c1c1e] text-[#48484a]"
+                    }`}
+                  >
+                    {stand.aufnahme[i] ? dartText(stand.aufnahme[i]) : tipp ? dartText(tipp) : "·"}
+                  </div>
+                );
+              })}
               <div className="grid h-14 flex-1 [@media(max-height:450px)]:h-11 [@media(max-height:450px)]:text-xl place-items-center text-3xl font-semibold tabular-nums sm:h-20 sm:text-5xl">
                 {geworfen}
               </div>
@@ -283,6 +306,7 @@ export function Zaehler({
           </button>
         </div>
       </section>
+      {tabelle && <CheckoutTabelle regeln={partie} rest={rest} schliessen={() => setTabelle(false)} />}
     </div>
   );
 }
