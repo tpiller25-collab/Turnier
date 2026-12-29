@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { finishesVon, hatStats, leseFinishes, pruefeStats } from "@/lib/turnier/statistik";
+import { checkoutText, finishesVon, hatStats, leseFinishes, pruefeStats } from "@/lib/turnier/statistik";
 import type { DartsStats, Spiel } from "@/lib/turnier/types";
 
 interface Props {
@@ -158,6 +158,7 @@ function Kurz({ s }: { s?: DartsStats }) {
     s!.average != null && `Ø ${s!.average.toLocaleString("de-DE")}`,
     s!.hundertachtzig ? `${s!.hundertachtzig}× 180` : null,
     finishesVon(s).length > 0 && `Finish ${finishesVon(s).join(", ")}`,
+    checkoutText(s) && `Checkout ${checkoutText(s)}`,
   ].filter(Boolean);
   return <span className="tabular-nums">{teile.join(" · ")}</span>;
 }

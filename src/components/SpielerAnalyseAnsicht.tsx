@@ -4,7 +4,7 @@ import { useState } from "react";
 import { teamName } from "@/lib/turnier/auswertung";
 import { uhrzeit } from "@/lib/format";
 import { spielerAnalyse, type Platzierung } from "@/lib/turnier/analyse";
-import { checkoutQuote, finishesVon, first9, HIGH_FINISH_AB } from "@/lib/turnier/statistik";
+import { checkoutQuote, checkoutText, finishesVon, first9, HIGH_FINISH_AB } from "@/lib/turnier/statistik";
 import type { Turnier } from "@/lib/turnier/types";
 
 const zahl = (n: number, stellen = 0) =>
@@ -171,6 +171,7 @@ export function SpielerKarte({ turnier, teamId: id }: { turnier: Turnier; teamId
                 s.stats?.average != null && `Ø ${zahl(s.stats.average)}`,
                 s.stats?.hundertachtzig ? `${s.stats.hundertachtzig}× 180` : null,
                 finishesVon(s.stats).length > 0 && `Finish ${finishesVon(s.stats).join(", ")}`,
+                checkoutText(s.stats) && `Checkout ${checkoutText(s.stats)}`,
               ].filter(Boolean);
               return (
                 <li key={s.spiel.id} className="py-2">
@@ -200,6 +201,7 @@ export function SpielerKarte({ turnier, teamId: id }: { turnier: Turnier; teamId
                 <th className="text-center">Ergebnis</th>
                 <th className="text-right">Avg</th>
                 <th className="text-right">180er</th>
+                <th className="text-right">Checkout</th>
                 <th className="pr-1 text-right">Finishes</th>
               </tr>
             </thead>
@@ -213,7 +215,8 @@ export function SpielerKarte({ turnier, teamId: id }: { turnier: Turnier; teamId
                   </td>
                   <td className="text-right">{s.stats?.average != null ? zahl(s.stats.average) : "–"}</td>
                   <td className="text-right">{s.stats?.hundertachtzig ?? "–"}</td>
-                  <td className="pr-1 text-right">{finishesVon(s.stats).join(", ") || "–"}</td>
+                  <td className="text-right">{checkoutText(s.stats) ?? "–"}</td>
+                  <td className="whitespace-normal pr-1 text-right">{finishesVon(s.stats).join(", ") || "–"}</td>
                 </tr>
               ))}
             </tbody>
