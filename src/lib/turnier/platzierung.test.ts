@@ -128,11 +128,18 @@ describe("Platzierungsspiele", () => {
     vf.live = p9.live = live;
     expect(vf.feld).toBe(p9.feld);
     expect(boardKarten(t).map((k) => k.spiel.id)).toEqual(expect.arrayContaining([vf.id, p9.id]));
-    expect(boardKarten(t)).toHaveLength(4);
+    expect(boardKarten(t)).toHaveLength(2);
     p9.feld = 1;
     const karten = boardKarten(t);
-    expect(karten.map((k) => k.name)).toEqual(["Board 1", "Board 2", "Board 3"]);
+    expect(karten.map((k) => k.name)).toEqual(["Board 1", "Board 2"]);
     expect(karten[1].spiel.id).toBe(p9.id);
+    // Zählt niemand, stehen die Boards da, deren nächste Paarung feststeht
+    vf.live = p9.live = null;
+    expect(boardKarten(t).map((k) => k.name)).toEqual(["Board 1", "Board 2", "Board 3"]);
+    for (const sp of t.spiele) if (sp.rundenName !== "Finale" && sp.id !== p9.id) [sp.toreHeim, sp.toreGast] = [3, 0];
+    expect(boardKarten(t).map((k) => k.name)).toEqual(["Board 1", "Board 2"]);
+    spiel(t, "Halbfinale").toreHeim = null;
+    expect(boardKarten(t).map((k) => k.name)).toEqual(["Board 2", "Board 3"]);
   });
 
   it("ergänzt ein fehlendes Spiel um Platz 3", () => {
