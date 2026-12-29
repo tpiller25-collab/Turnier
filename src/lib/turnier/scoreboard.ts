@@ -16,6 +16,12 @@ export interface BoardSpiel {
   /** Beim Start festgehalten, damit spätere Änderungen am Turnier das laufende Spiel nicht verschieben. */
   modus: DartsModus;
   starter: Seite;
+  /**
+   * Bei Single Out beendet nur ein Single das Leg, Double und Triple sind überworfen.
+   * Fehlt bei Spielen, die vor dieser Regel begonnen haben: Dort zählt weiter jedes Feld,
+   * sonst würde das Nachspielen schon gewonnene Legs wieder aberkennen.
+   */
+  nurSingle?: boolean;
   darts: Dart[];
 }
 
@@ -63,7 +69,8 @@ export function dartText(d: Dart): string {
 }
 
 /** Ob ein einziger Dart von diesem Rest aus das Leg beenden kann. */
-export function einDartFinish(rest: number, doubleOut: boolean): boolean {
+export function einDartFinish(rest: number, doubleOut: boolean, nurSingle = false): boolean {
+  if (!doubleOut && nurSingle) return (rest >= 1 && rest <= 20) || rest === 25;
   const double = rest === 50 || (rest >= 2 && rest <= 40 && rest % 2 === 0);
   if (doubleOut) return double;
   return double || (rest >= 1 && rest <= 20) || rest === 25 || (rest <= 60 && rest > 0 && rest % 3 === 0);
@@ -118,13 +125,13 @@ export function boardStand(sp: BoardSpiel): BoardStand {
     const w = s.werte[seite];
     s.ereignis = null;
     s.aufnahme.push(d);
-    if (einDartFinish(s.rest[seite], doubleOut)) w.checkoutDarts++;
+    if (einDartFinish(s.rest[seite], doubleOut, sp.nurSingle)) w.checkoutDarts++;
     if (d.feld === 0) w.daneben++;
     if (d.feld === 25) w.bull++;
     if (d.mal === 3) w.triple++;
     if (d.mal === 3 && d.feld === 20) w.triple20++;
     const rest = s.rest[seite] - wert(d);
-    const aus = rest === 0 && (!doubleOut || d.mal === 2);
+    const aus = rest === 0 && (doubleOut ? d.mal === 2 : !sp.nurSingle || d.mal === 1);
     const ueberworfen = !aus && rest < (doubleOut ? 2 : 1);
     s.rest[seite] = rest;
     if (!aus && !ueberworfen && s.aufnahme.length < 3) continue;
