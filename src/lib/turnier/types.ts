@@ -100,6 +100,8 @@ export interface WurfStats {
   triple20: number;
   bull: number;
   daneben: number;
+  /** Pfeile je Feld, z. B. { T20: 12, S5: 4, D25: 1, "0": 2 }. Fehlt bei älteren Spielen. */
+  felder?: Record<string, number>;
 }
 
 export interface Einstellungen {
@@ -145,6 +147,8 @@ export interface Turnier {
   gruppen: Gruppe[];
   spiele: Spiel[];
   einstellungen: Einstellungen;
+  /** Verweis auf die Bilder der Teilnehmer. Sie liegen getrennt, damit Live-Updates klein bleiben. */
+  bilder?: { id: string; stand: string };
   /** Zuletzt gestartete Auslosungsshow. Offene Ansichten spielen sie ab, sobald start neuer wird. */
   auslosung?: { start: string; runde: ShowRunde };
 }

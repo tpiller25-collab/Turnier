@@ -20,6 +20,8 @@ import { TabelleAnsicht } from "./TabelleAnsicht";
 import { AuslosungsShow } from "./show/AuslosungsShow";
 import { KoShowKnopf } from "./show/KoShowKnopf";
 import { SchweizerSteuerung } from "./SchweizerSteuerung";
+import { BilderSteuerung } from "./BilderSteuerung";
+import { TurnierZahlenAnsicht } from "./TurnierZahlenAnsicht";
 import { EndstandAnsicht } from "./EndstandAnsicht";
 import { KoBaum } from "./KoBaum";
 import { PlatzierungsSteuerung } from "./PlatzierungsSteuerung";
@@ -151,7 +153,12 @@ export function TurnierAnsicht({ id }: { id: string }) {
           speichern={speichereErgebnis}
         />
       )}
-      {reiter === "endstand" && <EndstandAnsicht turnier={turnier} />}
+      {reiter === "endstand" && (
+        <div className="space-y-8">
+          <EndstandAnsicht turnier={turnier} />
+          <TurnierZahlenAnsicht turnier={turnier} />
+        </div>
+      )}
       {reiter === "tabellen" && (
         <div className={`grid gap-4 ${turnier.gruppen.length > 1 ? "md:grid-cols-2" : "max-w-2xl"}`}>
           {turnier.gruppen.map((g) => (
@@ -163,6 +170,7 @@ export function TurnierAnsicht({ id }: { id: string }) {
       {reiter === "ko" && <KoBaum turnier={turnier} />}
       {reiter === "statistik" && (
         <div className="space-y-6">
+          <TurnierZahlenAnsicht turnier={turnier} />
           <BestenlistenAnsicht turnier={turnier} />
           <SpielerAnalyseAnsicht turnier={turnier} />
         </div>
@@ -350,6 +358,8 @@ function EinstellungenAnsicht({
           </p>
         </section>
       )}
+
+      <BilderSteuerung turnier={turnier} aendern={aendern} />
 
       <section className="space-y-3 rounded-xl border border-red-200 bg-white p-5">
         <h2 className="font-semibold text-red-700">Gefahrenzone</h2>

@@ -135,6 +135,7 @@ describe("boardStand", () => {
     const w = boardStand(p).werte;
     expect(w.heim).toEqual({
       darts: 10,
+      felder: { "0": 1, D10: 1, S20: 4, T20: 3, T7: 1 },
       punkte: 301,
       first9Darts: 9,
       first9Punkte: 281,

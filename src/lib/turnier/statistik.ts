@@ -50,11 +50,16 @@ export function summiereWuerfe(liste: (WurfStats | undefined)[]): WurfStats | nu
   if (!da.length) return null;
   return da.reduce((a, b) => {
     const summe = Object.fromEntries(
-      (Object.keys(a) as (keyof WurfStats)[]).map((k) => [k, (a[k] ?? 0) + (b[k] ?? 0)]),
+      (Object.keys(a) as (keyof WurfStats)[])
+        .filter((k): k is Exclude<keyof WurfStats, "felder"> => k !== "felder")
+        .map((k) => [k, (a[k] ?? 0) + (b[k] ?? 0)]),
     ) as unknown as WurfStats;
+    const felder = { ...a.felder };
+    for (const [k, n] of Object.entries(b.felder ?? {})) felder[k] = (felder[k] ?? 0) + n;
     const legs = [a.bestesLeg, b.bestesLeg].filter((n) => n !== null);
     return {
       ...summe,
+      ...(a.felder || b.felder ? { felder } : {}),
       hoechsteAufnahme: Math.max(a.hoechsteAufnahme, b.hoechsteAufnahme),
       bestesLeg: legs.length ? Math.min(...legs) : null,
     };

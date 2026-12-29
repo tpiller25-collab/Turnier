@@ -68,6 +68,17 @@ export function dartText(d: Dart): string {
   return `${["", "D", "T"][d.mal - 1]}${d.feld}`;
 }
 
+/** Schlüssel eines Felds für die Zählung: "S20", "D25" (Bullseye) oder "0" (daneben). */
+const feldSchluessel = (d: Dart) => (d.feld === 0 ? "0" : `${"SDT"[d.mal - 1]}${d.feld}`);
+
+export function feldText(schluessel: string): string {
+  if (schluessel === "0") return "Daneben";
+  if (schluessel === "D25") return "Bullseye";
+  if (schluessel === "S25") return "25";
+  const art = { S: "Single", D: "Double", T: "Triple" }[schluessel[0]];
+  return `${art} ${schluessel.slice(1)}`;
+}
+
 /** Ob ein einziger Dart von diesem Rest aus das Leg beenden kann. */
 export function einDartFinish(rest: number, doubleOut: boolean, nurSingle = false): boolean {
   if (!doubleOut && nurSingle) return (rest >= 1 && rest <= 20) || rest === 25;
@@ -93,6 +104,7 @@ function leereWerte(): Werte {
     triple20: 0,
     bull: 0,
     daneben: 0,
+    felder: {},
     hundertachtzig: 0,
     finishes: [],
   };
@@ -126,6 +138,8 @@ export function boardStand(sp: BoardSpiel): BoardStand {
     s.ereignis = null;
     s.aufnahme.push(d);
     if (einDartFinish(s.rest[seite], doubleOut, sp.nurSingle)) w.checkoutDarts++;
+    const feld = feldSchluessel(d);
+    w.felder![feld] = (w.felder![feld] ?? 0) + 1;
     if (d.feld === 0) w.daneben++;
     if (d.feld === 25) w.bull++;
     if (d.mal === 3) w.triple++;

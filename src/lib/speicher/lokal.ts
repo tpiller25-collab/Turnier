@@ -1,8 +1,9 @@
 import { boardEintragen, type BoardDaten } from "../turnier/scoreboard";
 import type { Turnier } from "@/lib/turnier/types";
-import { kurz, type Speicher, type TurnierKurz } from "./typen";
+import { kurz, type Bilder, type Speicher, type TurnierKurz } from "./typen";
 
 const SCHLUESSEL = "turnierplaner:turniere";
+const BILDER = "turnierplaner:bilder:";
 const EREIGNIS = "turnierplaner:geaendert";
 
 function alle(): Record<string, Turnier> {
@@ -55,8 +56,18 @@ export class LokalerSpeicher implements Speicher {
     return null;
   }
 
+  async bilderLaden(id: string): Promise<Bilder> {
+    return JSON.parse(localStorage.getItem(BILDER + id) ?? "{}");
+  }
+
+  async bilderSpeichern(id: string, bilder: Bilder) {
+    localStorage.setItem(BILDER + id, JSON.stringify(bilder));
+  }
+
   async loeschen(id: string) {
     const daten = alle();
+    const bilder = daten[id]?.bilder;
+    if (bilder) localStorage.removeItem(BILDER + bilder.id);
     delete daten[id];
     schreibe(daten);
   }

@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { boardEintragen, type BoardDaten } from "../turnier/scoreboard";
 import type { Turnier } from "@/lib/turnier/types";
-import type { AnmeldeErgebnis, Konto, Speicher, TurnierKurz } from "./typen";
+import type { AnmeldeErgebnis, Bilder, Konto, Speicher, TurnierKurz } from "./typen";
 
 interface Zeile {
   id: string;
@@ -11,6 +11,9 @@ interface Zeile {
   daten: Turnier;
   geaendert_am: string;
 }
+
+/** Kennzeichen für Zeilen, die nur Bilder enthalten. Turniere haben kein Feld "art". */
+const ART_BILDER = "bilder";
 
 /**
  * Speichert Turniere in Supabase (Tabelle `turniere`, siehe supabase/migrations).
@@ -83,6 +86,8 @@ export class SupabaseSpeicher implements Speicher {
       .from("turniere")
       .select("id, name, sportart, geaendert_am")
       .eq("owner_id", uid)
+      // Zeilen mit Bildern sind keine Turniere
+      .is("daten->>art", null)
       .order("geaendert_am", { ascending: false });
     if (error) throw error;
     return (data ?? []).map((z) => ({
@@ -171,8 +176,37 @@ export class SupabaseSpeicher implements Speicher {
     return data as string;
   }
 
+  /**
+   * Bilder stehen in einer eigenen Zeile derselben Tabelle: gleiche Rechte wie das Turnier (lesen
+   * alle, schreiben der Ersteller), aber nicht in jedem Live-Update enthalten.
+   */
+  async bilderLaden(id: string): Promise<Bilder> {
+    const { data, error } = await this.client.from("turniere").select("daten").eq("id", id).maybeSingle();
+    if (error) throw error;
+    return (data?.daten as { bilder?: Bilder } | undefined)?.bilder ?? {};
+  }
+
+  async bilderSpeichern(id: string, bilder: Bilder) {
+    const owner_id = await this.nutzer();
+    const { error } = await this.client.from("turniere").upsert({
+      id,
+      owner_id,
+      name: "Bilder",
+      // Pflichtfeld der Tabelle, für Bilder ohne Bedeutung
+      sportart: "darts",
+      daten: { art: ART_BILDER, bilder },
+      geaendert_am: new Date().toISOString(),
+    });
+    if (error) throw error;
+  }
+
   async loeschen(id: string) {
     await this.nutzer();
+    const bilder = (await this.laden(id))?.bilder;
+    if (bilder) {
+      const { error } = await this.client.from("turniere").delete().eq("id", bilder.id).eq("daten->>art", ART_BILDER);
+      if (error) throw error;
+    }
     const { error } = await this.client.from("turniere").delete().eq("id", id);
     if (error) throw error;
   }
