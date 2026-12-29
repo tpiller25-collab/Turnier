@@ -281,16 +281,22 @@ export function spielEnde(t: Turnier, sp: Spiel): number {
 /**
  * Karten für die Live-Ansicht: pro Board das laufende oder nächste Spiel und das danach.
  * Laufen am selben Board mehrere Spiele am Scoreboard, bekommt jedes eine eigene Karte.
+ * Boards ohne Spiel sind ausgeblendet: Wird irgendwo am Scoreboard gezählt, stehen nur diese Boards da,
+ * sonst die, deren nächste Paarung feststeht.
  */
 export function boardKarten(t: Turnier): { name: string; spiel: Spiel; danach: Spiel | undefined }[] {
   const offen = t.spiele.filter((sp) => !hatErgebnis(sp)).sort((a, b) => a.beginn.localeCompare(b.beginn));
-  return t.einstellungen.felder.flatMap((name, feld) => {
+  const karten = t.einstellungen.felder.flatMap((name, feld) => {
     const hier = offen.filter((sp) => sp.feld === feld);
     const live = hier.filter((sp) => sp.live);
     const wartend = hier.filter((sp) => !sp.live);
     const vorn = live.length ? live : wartend.splice(0, 1);
     return vorn.map((spiel, i) => ({ name, spiel, danach: i === vorn.length - 1 ? wartend[0] : undefined }));
   });
+  const laufend = karten.filter((k) => k.spiel.live);
+  if (laufend.length) return laufend;
+  const bereit = karten.filter((k) => spielBereit(t, k.spiel));
+  return bereit.length ? bereit : karten;
 }
 
 export interface Fortschritt {
