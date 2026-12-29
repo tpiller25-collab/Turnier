@@ -71,6 +71,12 @@ export function checkoutQuote(w: WurfStats): number | null {
   return w.checkoutDarts ? Math.round((w.checkouts / w.checkoutDarts) * 100) : null;
 }
 
+/** Quote eines Spiels mit Treffern und Versuchen, z. B. "33 % (1/3)". null ohne Dart auf ein Finish. */
+export function checkoutText(s: DartsStats | undefined): string | null {
+  const w = s?.wuerfe;
+  return w?.checkoutDarts ? `${checkoutQuote(w)}\u00a0%\u00a0(${w.checkouts}/${w.checkoutDarts})` : null;
+}
+
 /** Ab so vielen Checkout-Darts zählt die Quote für die Bestenliste, sonst führt ein Glückstreffer. */
 export const QUOTE_AB = 3;
 

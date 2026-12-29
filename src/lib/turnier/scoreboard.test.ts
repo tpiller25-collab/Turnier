@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { average, boardEintragen, boardErgebnis, boardStand, einDartFinish, liveStand, type BoardSpiel, type Dart } from "./scoreboard";
-import { bestenlisten, checkoutQuote, first9, summiereWuerfe } from "./statistik";
+import { bestenlisten, checkoutQuote, checkoutText, first9, summiereWuerfe } from "./statistik";
 import type { DartsModus, Turnier } from "./types";
 
 /** "T20 D16 25 Bull 0" */
@@ -155,6 +155,9 @@ describe("boardStand", () => {
     expect(w.gast).toMatchObject({ bull: 1, daneben: 8, bestesLeg: null, checkoutDarts: 0 });
     expect(first9(w.heim)).toBe(93.67);
     expect(checkoutQuote(w.heim)).toBe(33);
+    expect(checkoutText({ wuerfe: w.heim })).toBe("33\u00a0%\u00a0(1/3)");
+    expect(checkoutText({ wuerfe: w.gast })).toBeNull();
+    expect(checkoutText({ average: 50 })).toBeNull();
   });
 
   it("rechnet mehrere Spiele zusammen", () => {
