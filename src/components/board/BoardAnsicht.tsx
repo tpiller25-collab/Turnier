@@ -102,7 +102,8 @@ function Inhalt({
         spiel={spiel}
         anfang={laufend}
         geraet={geraet}
-        schreiben={(daten) => schreiben(spiel.id, daten)}
+        // Immer mit Board: Wer an einem anderen Board weiterspielt, nimmt das Spiel dorthin mit
+        schreiben={(daten) => schreiben(spiel.id, daten.live ? { ...daten, feld } : daten)}
         zurueck={zurueck}
       />
     );

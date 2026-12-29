@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { spielerAnalyse } from "./analyse";
 import { showDaten } from "./auslosungsshow";
-import { loeseAuf, spielBereit, tabelle, turnierSieger } from "./auswertung";
+import { boardKarten, loeseAuf, spielBereit, tabelle, turnierSieger } from "./auswertung";
 import { modusFuerSpiel } from "./darts";
 import { erstelleTurnier, standardEinstellungen } from "./generator";
 import { entfernePlatzierung, planeAllePlatzierungen, planePlatzierung, platzierungsBloecke, platzierungsSpiele } from "./platzierung";
@@ -118,6 +118,21 @@ describe("Platzierungsspiele", () => {
     // Wer noch auf ein Ergebnis wartet, ist später dran
     expect(spiel(t, "Spiel um Platz 13").beginn > spiel(t, "Platz 13 bis 15, Spiel 1").beginn).toBe(true);
     expect(spiel(t, "Spiel um Platz 5").beginn > spiel(t, "Platz 5 bis 8, Spiel 2").beginn).toBe(true);
+  });
+
+  it("zeigt in der Live-Ansicht jedes laufende Spiel, auch zwei am selben Board", () => {
+    const t = planeAllePlatzierungen(cup(), 0);
+    const live = { geraet: "x", heim: 0, gast: 0 };
+    const vf = spiel(t, "Viertelfinale");
+    const p9 = spiel(t, "Spiel um Platz 9");
+    vf.live = p9.live = live;
+    expect(vf.feld).toBe(p9.feld);
+    expect(boardKarten(t).map((k) => k.spiel.id)).toEqual(expect.arrayContaining([vf.id, p9.id]));
+    expect(boardKarten(t)).toHaveLength(4);
+    p9.feld = 1;
+    const karten = boardKarten(t);
+    expect(karten.map((k) => k.name)).toEqual(["Board 1", "Board 2", "Board 3"]);
+    expect(karten[1].spiel.id).toBe(p9.id);
   });
 
   it("ergänzt ein fehlendes Spiel um Platz 3", () => {
