@@ -31,7 +31,57 @@ const FELD_ART = [
 const alsAverage = (n: number | null) =>
   n === null ? "–" : n.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-/** Zählt ein Spiel Dart für Dart. Jeder Dart wird auf dem Gerät gesichert, Zwischenstände pro Leg gesendet. */
+/**
+ * Sendet den Zwischenstand, sobald er sich ändert: immer nur einen auf einmal und danach gleich den
+ * neuesten, damit ein langsames Netz keinen alten Stand nachreicht. Liefert die Fehlermeldung, wenn
+ * es zweimal hintereinander nicht klappt.
+ */
+function useZwischenstand(live: string | null, schreiben: (daten: BoardDaten) => Promise<void>) {
+  const [offline, setOffline] = useState<string | null>(null);
+  const aktuell = useRef({ live, schreiben });
+  const wecken = useRef(() => {});
+
+  useEffect(() => {
+    let aktiv = true;
+    let laeuft = false;
+    let gesendet: string | null = null;
+    let fehlversuche = 0;
+    const warten = (ms: number) => new Promise<void>((fertig) => setTimeout(fertig, ms));
+    wecken.current = async () => {
+      if (laeuft) return;
+      laeuft = true;
+      while (aktiv && aktuell.current.live && aktuell.current.live !== gesendet) {
+        const stand = aktuell.current.live;
+        try {
+          await Promise.race([
+            aktuell.current.schreiben({ live: JSON.parse(stand) }),
+            warten(10_000).then(() => Promise.reject(new Error("Keine Antwort vom Server."))),
+          ]);
+          gesendet = stand;
+          fehlversuche = 0;
+          if (aktiv) setOffline(null);
+        } catch (e) {
+          fehlversuche++;
+          if (aktiv && fehlversuche > 1) setOffline(fehlerText(e));
+          await warten(fehlversuche > 1 ? 10_000 : 2_000);
+        }
+      }
+      laeuft = false;
+    };
+    return () => {
+      aktiv = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    aktuell.current = { live, schreiben };
+    wecken.current();
+  });
+
+  return offline;
+}
+
+/** Zählt ein Spiel Dart für Dart. Jeder Dart wird auf dem Gerät gesichert, Zwischenstände pro Aufnahme gesendet. */
 export function Zaehler({
   turnier,
   spiel,
@@ -57,32 +107,8 @@ export function Zaehler({
 
   useEffect(() => merkeBoardSpiel(turnier.id, spiel.id, partie), [turnier.id, spiel.id, partie]);
 
-  // Zwischenstand senden, sobald er sich ändert. Klappt es nicht, später noch einmal.
-  const senden = useRef(schreiben);
-  useEffect(() => {
-    senden.current = schreiben;
-  });
   const live = stand.sieger ? null : JSON.stringify(liveStand(partie, geraet));
-  const [offline, setOffline] = useState<string | null>(null);
-  useEffect(() => {
-    if (!live) return;
-    let uhr: ReturnType<typeof setTimeout>;
-    let aktiv = true;
-    const versuch = () =>
-      senden
-        .current({ live: JSON.parse(live) })
-        .then(() => aktiv && setOffline(null))
-        .catch((e: unknown) => {
-          if (!aktiv) return;
-          setOffline(fehlerText(e));
-          uhr = setTimeout(versuch, 10_000);
-        });
-    versuch();
-    return () => {
-      aktiv = false;
-      clearTimeout(uhr);
-    };
-  }, [live]);
+  const offline = useZwischenstand(live, schreiben);
 
   const werfen = (d: Dart) => {
     setPartie((p) => ({ ...p, darts: [...p.darts, d] }));

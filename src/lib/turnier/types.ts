@@ -57,6 +57,11 @@ export interface LiveStand {
   /** Nur bei Sätzen: Legs im laufenden Satz. */
   legsHeim?: number;
   legsGast?: number;
+  /** Restpunkte nach der letzten fertigen Aufnahme. Fehlt bei Geräten mit älterem Stand der App. */
+  restHeim?: number;
+  restGast?: number;
+  /** Wer gerade wirft. */
+  amZug?: "heim" | "gast";
 }
 
 export interface DartsStats {

@@ -213,12 +213,15 @@ export function boardErgebnis(sp: BoardSpiel): BoardDaten {
   };
 }
 
-/** Zwischenstand für die Live-Ansicht. */
+/** Zwischenstand für die Live-Ansicht. Ändert sich nur mit jeder Aufnahme, nicht mit jedem Dart. */
 export function liveStand(sp: BoardSpiel, geraet: string): LiveStand {
   const s = boardStand(sp);
+  const rest = { ...s.rest };
+  rest[s.amZug] += s.aufnahme.reduce((n, d) => n + wert(d), 0);
+  const punkte = { restHeim: rest.heim, restGast: rest.gast, amZug: s.amZug };
   return sp.modus.einheit === "saetze"
-    ? { geraet, heim: s.saetze.heim, gast: s.saetze.gast, legsHeim: s.legs.heim, legsGast: s.legs.gast }
-    : { geraet, heim: s.legs.heim, gast: s.legs.gast };
+    ? { geraet, heim: s.saetze.heim, gast: s.saetze.gast, legsHeim: s.legs.heim, legsGast: s.legs.gast, ...punkte }
+    : { geraet, heim: s.legs.heim, gast: s.legs.gast, ...punkte };
 }
 
 /** "1:0", bei Sätzen mit den Legs des laufenden Satzes: "1:0 (2:1)". */
