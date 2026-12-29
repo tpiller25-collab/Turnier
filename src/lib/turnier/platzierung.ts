@@ -54,8 +54,11 @@ export function platzierungsBloecke(t: Turnier): PlatzierungsBlock[] {
   return bloecke;
 }
 
-/** Plant einen Block ein, ohne vorhandene Spiele zu verändern (nur das Finale rückt bei Bedarf nach hinten). */
-export function planePlatzierung(t: Turnier, art: PlatzierungsArt): Turnier {
+/**
+ * Plant einen Block ein. Ergebnisse und laufende Spiele bleiben unverändert, das Finale rückt bei Bedarf
+ * nach hinten. Mit nurFeld liegen alle Spiele auf diesem Board; Halbfinals und Spiel um Platz 3 weichen aus.
+ */
+export function planePlatzierung(t: Turnier, art: PlatzierungsArt, nurFeld: number | null = null): Turnier {
   const block = platzierungsBloecke(t).find((b) => b.art === art);
   if (!block || block.aktiv) return t;
 
@@ -63,11 +66,22 @@ export function planePlatzierung(t: Turnier, art: PlatzierungsArt): Turnier {
   const takt = Math.max(1, spielMinuten + pauseMinuten) * 60_000;
   const zeit = (sp: Spiel) => new Date(sp.beginn).getTime();
   const belegt = new Set(t.spiele.map((sp) => `${zeit(sp)}:${sp.feld}`));
+  if (nurFeld !== null && art !== "platz3") {
+    for (const sp of [...halbfinale(t), ...runde(t, PLATZ3)]) {
+      if (sp.feld !== nurFeld || hatErgebnis(sp) || sp.live) continue;
+      const frei = felder.findIndex((_, f) => f !== nurFeld && !belegt.has(`${zeit(sp)}:${f}`));
+      if (frei < 0) continue;
+      belegt.delete(`${zeit(sp)}:${sp.feld}`);
+      sp.feld = frei;
+      belegt.add(`${zeit(sp)}:${frei}`);
+    }
+  }
+  const erlaubt = (f: number) => nurFeld === null || art === "platz3" || f === nurFeld;
   /** Legt das Spiel auf den ersten freien Platz im Zeitplan ab dem Zeitpunkt. */
   const lege = (ab: number, runde: number, platz: number | undefined, rundenName: string, heim: Quelle, gast: Quelle): Spiel => {
     let beginn = ab;
     let feld: number;
-    while ((feld = felder.findIndex((_, f) => !belegt.has(`${beginn}:${f}`))) < 0) beginn += takt;
+    while ((feld = felder.findIndex((_, f) => erlaubt(f) && !belegt.has(`${beginn}:${f}`))) < 0) beginn += takt;
     belegt.add(`${beginn}:${feld}`);
     const sp: Spiel = {
       id: neueId(),
@@ -109,8 +123,9 @@ export function planePlatzierung(t: Turnier, art: PlatzierungsArt): Turnier {
     const tabellenplatz = (platz: number): Quelle => ({ typ: "gruppe", gruppeId, platz });
     // Bei ungerader Anzahl spielen die letzten drei: erst die zwei hinteren, der Sieger dann gegen den vorderen
     const drei = (block.bis - block.von) % 2 === 0 ? block.bis - 2 : null;
-    if (drei !== null) {
-      const erstes = lege(
+    let erstes: Spiel | null = null;
+    if (drei !== null)
+      erstes = lege(
         ab,
         1,
         drei + 1,
@@ -118,10 +133,11 @@ export function planePlatzierung(t: Turnier, art: PlatzierungsArt): Turnier {
         tabellenplatz(drei + 1),
         tabellenplatz(drei + 2),
       );
-      lege(zeit(erstes) + takt, 2, drei, `Spiel um Platz ${drei}`, tabellenplatz(drei), sieger(erstes));
-    }
     for (let platz = block.von; platz < (drei ?? block.bis); platz += 2)
       lege(ab, 1, platz, `Spiel um Platz ${platz}`, tabellenplatz(platz), tabellenplatz(platz + 1));
+    // Zuletzt, damit der Sieger des ersten Spiels möglichst eine Pause hat
+    if (drei !== null && erstes)
+      lege(zeit(erstes) + takt, 2, drei, `Spiel um Platz ${drei}`, tabellenplatz(drei), sieger(erstes));
   }
 
   // Das Finale bleibt der Abschluss des Turniers
@@ -140,10 +156,10 @@ export function planePlatzierung(t: Turnier, art: PlatzierungsArt): Turnier {
 }
 
 /** Plant alles ein, was noch fehlt, damit jeder Platz ausgespielt wird. */
-export function planeAllePlatzierungen(t: Turnier): Turnier {
-  return platzierungsBloecke(t)
-    .filter((b) => !b.aktiv)
-    .reduce((stand, b) => planePlatzierung(stand, b.art), t);
+export function planeAllePlatzierungen(t: Turnier, nurFeld: number | null = null): Turnier {
+  // Die Tabelle steht zuerst fest, die Verlierer der Viertelfinals kommen danach
+  const reihenfolge: PlatzierungsArt[] = ["platz3", "tabelle", "viertelfinale"];
+  return reihenfolge.reduce((stand, art) => planePlatzierung(stand, art, nurFeld), t);
 }
 
 /** Nimmt einen Block wieder heraus, solange dort noch nichts gespielt wurde. */

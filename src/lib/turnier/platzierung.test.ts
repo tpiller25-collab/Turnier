@@ -103,6 +103,23 @@ describe("Platzierungsspiele", () => {
     expect(platzierungsSpiele(t).map((s) => s.platz)).toEqual([9, 11, 13, 14]);
   });
 
+  it("spielt auf Wunsch alles auf einem Board, die Halbfinals weichen aus", () => {
+    const t = cup();
+    const vf = t.spiele.filter((s) => s.rundenName === "Viertelfinale").map((s) => ({ ...s }));
+    planeAllePlatzierungen(t, 0);
+    const alle = platzierungsSpiele(t);
+    expect(alle).toHaveLength(8);
+    expect(alle.every((s) => s.feld === 0)).toBe(true);
+    expect(t.spiele.filter((s) => s.rundenName === "Viertelfinale")).toEqual(vf);
+    expect(t.spiele.filter((s) => ["Halbfinale", "Spiel um Platz 3"].includes(s.rundenName!)).map((s) => s.feld)).not.toContain(0);
+    const plaetze = t.spiele.map((s) => `${s.beginn}:${s.feld}`);
+    expect(new Set(plaetze).size).toBe(plaetze.length);
+    expect(alle.every((s) => s.beginn < spiel(t, "Finale").beginn)).toBe(true);
+    // Wer noch auf ein Ergebnis wartet, ist später dran
+    expect(spiel(t, "Spiel um Platz 13").beginn > spiel(t, "Platz 13 bis 15, Spiel 1").beginn).toBe(true);
+    expect(spiel(t, "Spiel um Platz 5").beginn > spiel(t, "Platz 5 bis 8, Spiel 2").beginn).toBe(true);
+  });
+
   it("ergänzt ein fehlendes Spiel um Platz 3", () => {
     const t = cup();
     t.spiele = t.spiele.filter((s) => s.rundenName !== "Spiel um Platz 3");

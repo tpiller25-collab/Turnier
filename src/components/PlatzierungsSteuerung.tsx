@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { modusFuer, PLATZIERUNG } from "@/lib/turnier/darts";
 import { entfernePlatzierung, planeAllePlatzierungen, planePlatzierung, platzierungsBloecke } from "@/lib/turnier/platzierung";
 import { SPORTARTEN } from "@/lib/turnier/sportarten";
@@ -14,9 +15,13 @@ export function PlatzierungsSteuerung({
   turnier: Turnier;
   aendern: (fn: (t: Turnier) => Turnier) => Promise<void>;
 }) {
+  // Standard: alles auf dem ersten Board, die anderen bleiben frei für die K.-o.-Runde
+  const [feld, setFeld] = useState<number | null>(0);
   const bloecke = platzierungsBloecke(turnier);
   if (!bloecke.length) return null;
   const modus = bloecke.some((b) => b.aktiv) ? modusFuer(turnier, PLATZIERUNG) : null;
+  const { felder } = turnier.einstellungen;
+  const { mehrzahl: orte } = SPORTARTEN[turnier.sportart].ort;
   const wer = SPORTARTEN[turnier.sportart].teilnehmer.mehrzahl;
 
   return (
@@ -26,12 +31,29 @@ export function PlatzierungsSteuerung({
         {bloecke.filter((b) => !b.aktiv).length > 1 && (
           <button
             className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700"
-            onClick={() => aendern(planeAllePlatzierungen)}
+            onClick={() => aendern((t) => planeAllePlatzierungen(t, feld))}
           >
             Alle Plätze ausspielen
           </button>
         )}
       </div>
+      {felder.length > 1 && bloecke.some((b) => !b.aktiv) && (
+        <label className="flex items-center gap-2">
+          Gespielt wird auf
+          <select
+            className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-semibold"
+            value={feld ?? ""}
+            onChange={(ev) => setFeld(ev.target.value === "" ? null : Number(ev.target.value))}
+          >
+            {felder.map((name, i) => (
+              <option key={i} value={i}>
+                nur {name}
+              </option>
+            ))}
+            <option value="">allen {orte}</option>
+          </select>
+        </label>
+      )}
       {bloecke.map((b) => (
         <div key={b.art} className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -48,7 +70,7 @@ export function PlatzierungsSteuerung({
           {!b.aktiv ? (
             <button
               className="rounded-lg border border-slate-300 px-4 py-2 font-semibold hover:bg-slate-50"
-              onClick={() => aendern((t) => planePlatzierung(t, b.art))}
+              onClick={() => aendern((t) => planePlatzierung(t, b.art, feld))}
             >
               Platz {b.von} bis {b.bis} ausspielen
             </button>
