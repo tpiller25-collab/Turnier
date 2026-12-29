@@ -114,6 +114,7 @@ function Inhalt({
         gastId: loeseAuf(turnier, spiel.gast)!,
         modus: modusFuerSpiel(turnier, spiel)!,
         starter,
+        nurSingle: true,
         darts: [],
       };
       merkeBoardSpiel(turnier.id, spiel.id, neu);

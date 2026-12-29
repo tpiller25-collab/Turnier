@@ -127,7 +127,7 @@ export interface DartsModus {
   einheit: "legs" | "saetze";
   /** First to N: so viele Legs bzw. Sätze braucht man zum Sieg. */
   zumSieg: number;
-  /** Womit ein Leg enden darf. Fehlt: Double Out. */
+  /** Womit ein Leg enden darf: nur Double oder nur Single. Fehlt: Double Out. */
   out?: "single" | "double";
   /** 501 oder 301 in dieser Runde. Fehlt: Turnier-Einstellung startPunkte. */
   startPunkte?: StartPunkte;

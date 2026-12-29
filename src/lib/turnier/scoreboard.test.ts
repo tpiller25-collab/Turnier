@@ -78,6 +78,42 @@ describe("boardStand", () => {
     expect(s.werte.heim.finishes).toEqual([21]);
   });
 
+  describe("Single Out, nur Single beendet das Leg", () => {
+    const m = { out: "single" as const, startPunkte: 301 as const, zumSieg: 1 };
+    const nurSingle = (w: string, modus: Partial<DartsModus> = m) => boardStand({ ...spiel(w, modus), nurSingle: true });
+    const auf60 = `T20 T20 T20 ${NULL}20 20 T7 ${NULL}`;
+    const auf50 = `${auf60}10 0 0 ${NULL}`;
+
+    it("wertet Triple, Double und Bullseye auf 0 als überworfen", () => {
+      for (const [vorher, wurf, rest] of [
+        [auf60, "T20", 60],
+        [auf60, "20 D20", 60],
+        [auf50, "Bull", 50],
+        [auf50, "20 T10", 50],
+      ] as const) {
+        const s = nurSingle(vorher + wurf);
+        expect(s.sieger).toBeNull();
+        expect(s.ereignis?.typ).toBe("ueberworfen");
+        expect(s.rest.heim).toBe(rest);
+        expect(s.amZug).toBe("gast");
+        expect(s.werte.heim.checkouts).toBe(0);
+      }
+    });
+
+    it("beendet das Leg mit einem Single oder der 25", () => {
+      expect(nurSingle(`${auf60}20 20 20`)).toMatchObject({ sieger: "heim", werte: { heim: { finishes: [60], checkoutDarts: 1 } } });
+      expect(nurSingle(`${auf60}T10 D5 20`).sieger).toBe("heim");
+      expect(nurSingle(`${auf50}25 25`).sieger).toBe("heim");
+      expect(nurSingle(`${auf50}20 T9 0 ${NULL}1`)).toMatchObject({ sieger: null, rest: { heim: 2 } });
+      expect(nurSingle(`${auf50}20 T9 0 ${NULL}1 2`).sieger).toBe("heim");
+    });
+
+    it("ändert Double Out und schon begonnene Spiele nicht", () => {
+      expect(nurSingle(LEG, { zumSieg: 1 }).sieger).toBe("heim");
+      expect(boardStand(spiel(`${auf60}T20`, m)).sieger).toBe("heim");
+    });
+  });
+
   it("beendet das Spiel und liefert das Ergebnis", () => {
     const zweites = NULL + LEG;
     const p = spiel(LEG + zweites);
@@ -148,6 +184,8 @@ describe("boardStand", () => {
     expect(n(false)).toEqual(expect.arrayContaining([1, 25, 50, 57, 60]));
     expect(n(false)).not.toContain(23);
     expect(n(false)).not.toContain(59);
+    const single = Array.from({ length: 180 }, (_, i) => i + 1).filter((r) => einDartFinish(r, false, true));
+    expect(single).toEqual([...Array.from({ length: 20 }, (_, i) => i + 1), 25]);
   });
 
   it("spielt Sätze als First to 3 Legs mit wechselndem Beginn", () => {
